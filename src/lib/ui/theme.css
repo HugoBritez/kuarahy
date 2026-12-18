@@ -1,0 +1,476 @@
+/*
+ * Tema de la librería de UI.
+ *
+ * Colores basados en HeroUI v3 con acento índigo. Paneles grises que contienen
+ * tarjetas blancas, controles blancos con borde fino y sombra mínima, Inter,
+ * y micro-animaciones solo con CSS (ver el final).
+ *
+ * Uso en src/app.css:
+ *   @import "tailwindcss";
+ *   @import "./lib/ui/theme.css";
+ */
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --white: oklch(100% 0 0);
+  --black: oklch(0% 0 0);
+  --snow: oklch(0.9911 0 0);
+  --eclipse: oklch(0.2103 0 0);
+
+  /*
+   * == Theming ==
+   * Para cambiar el look alcanza con pisar estas variables (en :root o en
+   * cualquier contenedor). Todo lo demás se deriva de ellas.
+   *   --brand             color de marca (botones, foco, selección)
+   *   --brand-foreground  texto sobre la marca
+   *   --roundness         multiplica todos los radios (0 = recto, 1.5 = muy redondo)
+   * También hay presets: data-brand="emerald" | "rose" | "amber" | "sky" | "violet" | "slate".
+   */
+  --brand: #4f46e5;
+  --brand-foreground: #ffffff;
+  --roundness: 1;
+
+  --radius: calc(0.5rem * var(--roundness));
+  --field-radius: calc(12px * var(--roundness));
+  --field-border-width: 1px;
+  --disabled-opacity: 0.5;
+  --ring-offset-width: 2px;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Marca */
+  --accent: var(--brand);
+  --accent-foreground: var(--brand-foreground);
+  --amber: #f59e0b;
+  --soft-indigo: color-mix(in oklab, var(--brand) 9%, white);
+  --success: #059669;
+  --success-foreground: var(--snow);
+
+  --background: #ffffff;
+  --foreground: #181818;
+
+  /* Panel (gris) que contiene tarjetas internas (blancas). */
+  --surface: var(--white);
+  --surface-secondary: #f6f6f6;
+  --surface-tertiary: #eeeeee;
+  --surface-inner: var(--white);
+  --overlay: var(--white);
+
+  --muted: #727272;
+
+  --default: oklch(94% 0 0);
+  --default-foreground: var(--eclipse);
+
+  /* Campos rellenos, sin borde (referencia BoardUI). */
+  --field-background: #ededed;
+  --field-hover: #e7e7e7;
+  --field-focus: #f1f1f1;
+  --field-disabled: #f6f6f6;
+  --field-foreground: var(--eclipse);
+  --field-placeholder: var(--muted);
+  --field-border: #e7e7e7;
+  --control: var(--white);
+  --control-hover: #fafafa;
+
+  --warning: oklch(0.7819 0.1585 72.33);
+  --warning-foreground: var(--eclipse);
+  --danger: oklch(0.6532 0.2328 25.74);
+  --danger-foreground: var(--snow);
+
+  --segment: var(--accent);
+  --segment-foreground: var(--accent-foreground);
+
+  --border: oklch(90% 0 0);
+  --separator: oklch(92% 0 0);
+  --focus: var(--accent);
+  --backdrop: rgba(0, 0, 0, 0.5);
+
+  --surface-shadow: 0 0 0 1px rgba(18, 18, 18, 0.04), 0 1px 2px 0 rgba(18, 18, 18, 0.04);
+  --sidebar-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.02), 0 2px 14px 0 rgba(18, 18, 18, 0.06), 0 0 1px 0 rgba(18, 18, 18, 0.26);
+  --control-pill-shadow: 0 3px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 0 0 rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(18, 18, 18, 0.04);
+  --overlay-shadow:
+    0 0 0 1px rgba(18, 18, 18, 0.06), 0 4px 8px -2px rgba(18, 18, 18, 0.06),
+    0 16px 32px -8px rgba(18, 18, 18, 0.14);
+  --field-shadow: 0 1px 2px 0 rgba(18, 18, 18, 0.05);
+
+  --accent-soft: color-mix(in oklab, var(--accent) 15%, transparent);
+  --accent-soft-foreground: color-mix(in oklab, var(--accent) 70%, var(--foreground) 30%);
+  --danger-soft-foreground: color-mix(in oklab, var(--danger) 70%, var(--foreground) 40%);
+  --warning-soft-foreground: color-mix(in oklab, var(--warning) 80%, var(--foreground) 70%);
+  --success-soft-foreground: color-mix(in oklab, var(--success) 80%, var(--foreground) 60%);
+  --success-soft: color-mix(in oklab, var(--success) 15%, transparent);
+  --warning-soft: color-mix(in oklab, var(--warning) 15%, transparent);
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* En oscuro la marca sube un poco de luz para no apagarse sobre el fondo. */
+  --accent: oklch(from var(--brand) calc(l + 0.06) c h);
+  --accent-foreground: var(--brand-foreground);
+  --amber: #fbbf24;
+  --soft-indigo: color-mix(in oklab, var(--brand) 22%, #16161e);
+  --success: #10b981;
+  --success-foreground: var(--eclipse);
+
+  --background: #0c0c0c;
+  --foreground: #f4f4f4;
+
+  --surface: #171717;
+  --surface-secondary: #161616;
+  --surface-tertiary: #212121;
+  --surface-inner: color-mix(in srgb, #242424 70%, transparent);
+  --overlay: #1b1b1b;
+
+  --muted: #999999;
+
+  --default: oklch(27.4% 0 0);
+  --default-foreground: var(--snow);
+
+  --field-background: #232323;
+  --field-hover: #292929;
+  --field-focus: #1e1e1e;
+  --field-disabled: #191919;
+  --field-foreground: var(--foreground);
+  --field-placeholder: var(--muted);
+  --field-border: #2d2d2d;
+  --control: #1e1e1e;
+  --control-hover: #252525;
+
+  --warning: oklch(0.8203 0.1388 76.34);
+  --warning-foreground: var(--eclipse);
+  --danger: oklch(0.594 0.1967 24.63);
+  --danger-foreground: var(--snow);
+
+  --border: oklch(28% 0 0);
+  --separator: oklch(25% 0 0);
+  --backdrop: rgba(0, 0, 0, 0.6);
+
+  --surface-shadow: 0 0 0 0 transparent inset;
+  --sidebar-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.6), 0 0 1px 0 rgba(255, 255, 255, 0.14);
+  --control-pill-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  --overlay-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset, 0 16px 32px -8px rgba(0, 0, 0, 0.5);
+  --field-shadow: 0 0 0 0 transparent inset;
+
+  --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+  --accent-soft-foreground: color-mix(in oklab, var(--accent) 80%, var(--foreground) 30%);
+  --danger-soft-foreground: color-mix(in oklab, var(--danger) 80%, var(--foreground) 30%);
+  --warning-soft-foreground: color-mix(in oklab, var(--warning) 80%, var(--foreground) 30%);
+  --success-soft-foreground: color-mix(in oklab, var(--success) 80%, var(--foreground) 30%);
+  --success-soft: color-mix(in oklab, var(--success) 12%, transparent);
+  --warning-soft: color-mix(in oklab, var(--warning) 12%, transparent);
+}
+
+/* Presets de marca. */
+[data-brand="emerald"] {
+  --brand: #059669;
+}
+[data-brand="rose"] {
+  --brand: #e11d48;
+}
+[data-brand="amber"] {
+  --brand: #f59e0b;
+  --brand-foreground: #1c1203;
+}
+[data-brand="sky"] {
+  --brand: #0284c7;
+}
+[data-brand="violet"] {
+  --brand: #7c3aed;
+}
+[data-brand="slate"] {
+  --brand: #1e293b;
+}
+.dark [data-brand="slate"],
+[data-theme="dark"][data-brand="slate"],
+[data-theme="dark"] [data-brand="slate"] {
+  --brand: #cbd5e1;
+  --brand-foreground: #0f172a;
+}
+
+/* Colores calculados: iguales en claro y oscuro, se resuelven con los de arriba. */
+:root {
+  --surface-hover: color-mix(in oklab, var(--surface) 92%, var(--foreground) 8%);
+  --default-hover: color-mix(in oklab, var(--default) 96%, var(--default-foreground) 4%);
+  --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--accent-foreground) 10%);
+  --danger-hover: color-mix(in oklab, var(--danger) 90%, var(--danger-foreground) 10%);
+  --field-border-hover: color-mix(in oklab, var(--field-border) 88%, var(--field-foreground) 10%);
+  --field-border-focus: color-mix(in oklab, var(--field-border) 74%, var(--field-foreground) 22%);
+  --default-soft: color-mix(in oklab, var(--default) 50%, transparent);
+  --danger-soft: color-mix(in oklab, var(--danger) 15%, transparent);
+  --danger-soft-hover: color-mix(in oklab, var(--danger) 20%, transparent);
+  --accent-soft-hover: color-mix(in oklab, var(--accent) 20%, transparent);
+}
+
+@theme inline {
+  /*
+   * Escala tipográfica. Siete pasos y nada más: cada texto de la UI usa uno.
+   * display: cifra o título protagonista · title: título de pantalla ·
+   * heading: sección · subheading: tarjeta o grupo · body: texto común ·
+   * caption: ayuda y metadatos · overline: rótulo en mayúsculas.
+   */
+  --text-display: 2.25rem;
+  --text-display--line-height: 2.5rem;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 700;
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 600;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.75rem;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 600;
+  --text-subheading: 0.9375rem;
+  --text-subheading--line-height: 1.5rem;
+  --text-subheading--font-weight: 500;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.375rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: 1rem;
+  --text-overline--letter-spacing: 0.06em;
+  --text-overline--font-weight: 600;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-tertiary: var(--surface-tertiary);
+  --color-surface-inner: var(--surface-inner);
+  --color-control: var(--control);
+  --color-control-hover: var(--control-hover);
+  --color-overlay: var(--overlay);
+  --color-muted: var(--muted);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-hover: var(--accent-soft-hover);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-soft-indigo: var(--soft-indigo);
+  --color-amber: var(--amber);
+
+  --color-default: var(--default);
+  --color-default-foreground: var(--default-foreground);
+  --color-default-hover: var(--default-hover);
+  --color-default-soft: var(--default-soft);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-hover: var(--danger-soft-hover);
+  --color-danger-soft-foreground: var(--danger-soft-foreground);
+
+  --color-segment: var(--segment);
+  --color-segment-foreground: var(--segment-foreground);
+  --color-border: var(--border);
+  --color-separator: var(--separator);
+  --color-focus: var(--focus);
+  --color-backdrop: var(--backdrop);
+
+  --color-field: var(--field-background);
+  --color-field-hover: var(--field-hover);
+  --color-field-focus: var(--field-focus);
+  --color-field-disabled: var(--field-disabled);
+  --color-field-foreground: var(--field-foreground);
+  --color-field-placeholder: var(--field-placeholder);
+  --color-field-border: var(--field-border);
+  --color-field-border-hover: var(--field-border-hover);
+  --color-field-border-focus: var(--field-border-focus);
+
+  --shadow-surface: var(--surface-shadow);
+  --shadow-sidebar: var(--sidebar-shadow);
+  --shadow-control-pill: var(--control-pill-shadow);
+  --shadow-overlay: var(--overlay-shadow);
+  --shadow-field: var(--field-shadow);
+
+  --radius-xs: calc(var(--radius) * 0.25);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 3);
+  --radius-4xl: calc(var(--radius) * 4);
+  --radius-field: var(--field-radius);
+  --radius-control: calc(10px * var(--roundness));
+  --radius-tile: calc(14px * var(--roundness));
+  --radius-panel: calc(20px * var(--roundness));
+  --radius-sheet: calc(28px * var(--roundness));
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --animate-enter: rise-in 0.5s var(--ease-out-expo) both;
+  --animate-number-fade: number-fade 0.35s ease-out;
+  --animate-bar-rise: bar-rise 0.7s var(--ease-out-expo) both;
+  --animate-row-in: row-in 0.35s var(--ease-out-expo) both;
+  --animate-check-draw: check-draw 0.25s ease-out both;
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--enter-distance, 10px));
+      filter: blur(3px);
+    }
+  }
+  @keyframes number-fade {
+    from {
+      opacity: 0.35;
+    }
+  }
+  @keyframes bar-rise {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes row-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+      filter: blur(2px);
+    }
+  }
+  @keyframes check-draw {
+    from {
+      stroke-dashoffset: 1px;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+@utility focus-ring {
+  @apply ring-2 ring-focus ring-offset-2 ring-offset-background outline-none;
+}
+
+@utility focus-field-ring {
+  @apply ring-2 ring-focus outline-none;
+}
+
+/* Botón apretado: baja un poco rápido y vuelve suave. */
+@utility press {
+  transition-property: background-color, border-color, box-shadow, color, transform;
+  transition-duration: 150ms, 150ms, 150ms, 150ms, 420ms;
+  transition-timing-function: var(--ease-standard);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.98);
+    transition-duration: 150ms, 150ms, 150ms, 150ms, 220ms;
+  }
+}
+
+/* Aparición en cascada: class="animate-enter" style="--i: 2". */
+@utility stagger {
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* Brillo que cruza los skeletons. */
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    translate: -100% 0;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 6%, transparent), transparent);
+    animation: sheen 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes sheen {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  a,
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"] {
+    touch-action: manipulation;
+  }
+
+  /* Evita el amarillo/celeste forzado del navegador manteniendo un anillo interior visible para indicar autocompletado. */
+  input:is(:autofill, :-webkit-autofill) {
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 32%, transparent),
+      inset 0 0 0 100vmax color-mix(in oklab, var(--accent) 6%, var(--field-background));
+    -webkit-text-fill-color: var(--field-foreground);
+    caret-color: var(--field-foreground);
+  }
+
+  input:is(:autofill, :-webkit-autofill):focus {
+    box-shadow:
+      0 0 0 2px color-mix(in oklab, var(--accent) 35%, transparent),
+      inset 0 0 0 100vmax color-mix(in oklab, var(--accent) 4%, var(--field-focus));
+  }
+
+  /* iOS hace zoom al enfocar campos con letra menor a 16px. */
+  @media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+}
