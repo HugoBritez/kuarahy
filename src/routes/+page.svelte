@@ -6,7 +6,7 @@
 	/>
 </svelte:head>
 
-<main class="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
+<main class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
 	<div class="flex flex-col gap-2">
 		<h1 class="text-4xl font-semibold tracking-tight">Kuarahy</h1>
 		<p class="text-lg text-muted">

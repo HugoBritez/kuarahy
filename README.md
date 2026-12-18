@@ -6,6 +6,13 @@ completo a la página anterior de `accioncatolicapy.com/emergencia`.
 
 > **Estado:** recién arrancando. Hoy solo hay una pantalla de placeholder.
 
+## Origen
+
+Kuarahy nació como iniciativa de la Acción Católica del Paraguay, a partir de
+la página Emergencia nacional (accioncatolicapy.com/emergencia), creada para
+que la gente supiera dónde hacía falta ayuda durante la emergencia de diciembre
+de 2026.
+
 ## Qué va a hacer
 
 - **Parte pública:** un mapa por barrios que muestra dónde hacen falta manos,
@@ -48,12 +55,23 @@ bun run build      # build de producción
 
 ## Cómo trabajamos
 
-- Cada cambio en una rama propia y un pull request a `main`.
-- Los cambios en la base van como archivos versionados, que se puedan volver
-  a correr sin romper nada.
+`main` está protegido y es la rama de deploy: todo entra por pull request. Las
+reglas completas (privacidad, flujo, base de datos, deploy, seguridad) están en
+[CONTRIBUTING.md](CONTRIBUTING.md). Léelas antes de tu primer PR.
+
+## Producción
+
+https://kuarahy.sauxstudio.com, en Cloudflare Workers.
 
 ## Créditos
 
-Los límites de barrios de Asunción de la versión anterior vienen de
-OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL). Si se
-reutilizan, hay que mantener esta atribución.
+Los créditos son parte del proyecto y se mantienen siempre: visibles en el pie
+de la página y en este README.
+
+- **Acción Católica del Paraguay**: Kuarahy nació como iniciativa suya, a partir
+  de la página Emergencia nacional.
+- **OpenStreetMap**: los límites de barrios de Asunción de la versión anterior
+  son © colaboradores de OpenStreetMap, licencia ODbL. Si se reutilizan, hay
+  que mantener esta atribución.
+- **Municipalidad de Asunción**: los refugios oficiales de la versión anterior
+  salen de su matriz de refugios (emergencia.asuncion.gov.py).
