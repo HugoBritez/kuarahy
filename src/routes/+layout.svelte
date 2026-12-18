@@ -27,25 +27,6 @@
 					rel="noopener noreferrer">Acción Católica del Paraguay</a
 				>.
 			</p>
-			<p>
-				Hecho con
-				<a class="underline" href="https://svelte.dev" target="_blank" rel="noopener noreferrer"
-					>Svelte</a
-				>,
-				<a class="underline" href="https://bits-ui.com" target="_blank" rel="noopener noreferrer"
-					>Bits UI</a
-				>,
-				<a class="underline" href="https://tailwindcss.com" target="_blank" rel="noopener noreferrer"
-					>Tailwind CSS</a
-				>,
-				<a class="underline" href="https://lucide.dev" target="_blank" rel="noopener noreferrer"
-					>Lucide</a
-				>
-				e
-				<a class="underline" href="https://rsms.me/inter/" target="_blank" rel="noopener noreferrer"
-					>Inter</a
-				>.
-			</p>
 		</div>
 	</footer>
 </div>

@@ -75,6 +75,3 @@ de la página y en este README.
   que mantener esta atribución.
 - **Municipalidad de Asunción**: los refugios oficiales de la versión anterior
   salen de su matriz de refugios (emergencia.asuncion.gov.py).
-- **Herramientas**: [Svelte](https://svelte.dev), [Bits UI](https://bits-ui.com),
-  [Tailwind CSS](https://tailwindcss.com), [Lucide](https://lucide.dev) e
-  [Inter](https://rsms.me/inter/).
