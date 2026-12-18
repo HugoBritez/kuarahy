@@ -74,6 +74,44 @@ bun run db:cargar -- <carpeta> [--remote]   # carga datos iniciales
 - Los campos de contacto (teléfonos, links de grupos) están marcados como
   sensibles en el esquema y no se exponen en lecturas públicas.
 
+## Acceso del equipo coordinador
+
+Los voluntarios no necesitan cuenta. El equipo coordinador entra con Google
+(con [Better Auth](https://www.better-auth.com), sesiones guardadas en D1) y
+solo con invitación: sin una invitación pendiente para su email, no se crea la
+cuenta.
+
+- **Roles y permisos** viven en código, en `src/lib/permisos.ts`. Cada persona
+  tiene una o más asignaciones (rol + zona + categoría; vacío = todas). Para
+  cambiar un rol se cambia ese archivo y se abre un PR.
+- **El control está en el servidor:** cada página o acción llama a
+  `exigir(locals, 'permiso', { zonaK })` antes de leer o escribir. En la
+  interfaz, `puede()` sirve solo para mostrar u ocultar.
+- **Auditoría:** las invitaciones, aceptaciones y cambios de permisos quedan en
+  la tabla `auditoria`, en el mismo batch que el cambio.
+- Las invitaciones se crean en `/panel/equipo` y se mandan por WhatsApp; el link
+  se muestra una sola vez (en la base queda solo el hash).
+
+Para correrlo en local, copiá `.dev.vars.example` a `.dev.vars` y completalo.
+En producción, los mismos valores van como secretos:
+
+```bash
+bunx wrangler secret put BETTER_AUTH_SECRET
+bunx wrangler secret put GOOGLE_CLIENT_ID
+bunx wrangler secret put GOOGLE_CLIENT_SECRET
+```
+
+El cliente OAuth de Google es de tipo "Aplicación web", con
+`https://kuarahy.sauxstudio.com/api/auth/callback/google` (y la de
+`localhost` para desarrollo) como URI de redirección autorizada.
+
+El primer administrador se crea con un script, con el email en una variable de
+entorno (nunca en el repo). Muestra el link de invitación, que vale 2 días:
+
+```bash
+KUARAHY_ADMIN_EMAIL=persona@gmail.com bun run admin:crear -- --remote
+```
+
 ## Cómo trabajamos
 
 `main` está protegido y es la rama de deploy: todo entra por pull request. Las

@@ -4,6 +4,12 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+	// En dev el servidor corre en workerd y Vite pre-empaqueta sus dependencias.
+	// SvelteKit tiene que quedar afuera: si no, hay dos copias de `redirect` y
+	// `error`, y un redirect o un 404 tirado desde una página termina en 500.
+	environments: {
+		ssr: { optimizeDeps: { exclude: ['@sveltejs/kit'] } }
+	},
 	plugins: [
 		tailwindcss(),
 		sveltekit({

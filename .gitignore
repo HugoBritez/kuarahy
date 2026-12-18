@@ -22,3 +22,8 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Secretos locales de Cloudflare
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
