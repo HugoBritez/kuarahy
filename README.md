@@ -53,6 +53,27 @@ bun run check      # tipos y svelte-check
 bun run build      # build de producción
 ```
 
+## Base de datos
+
+Cloudflare D1 (SQLite) con [Drizzle](https://orm.drizzle.team). Solo el servidor
+de SvelteKit habla con la base: el navegador nunca.
+
+```bash
+bun run db:generar            # genera la migración tras cambiar el esquema
+bun run db:migrar:local       # aplica migraciones en la base local
+bun run db:migrar             # aplica migraciones en producción
+bun run db:cargar -- <carpeta> [--remote]   # carga datos iniciales
+```
+
+- El esquema vive en `src/lib/server/db/schema.ts` y las migraciones en
+  `drizzle/`. Eso es solo estructura.
+- **Los datos reales nunca se suben a git.** `db:cargar` lee los archivos desde
+  una carpeta fuera del repo y se niega a correr si la carpeta está adentro.
+- En producción (`--remote`) la carga se niega a correr si la base ya tiene
+  lugares, para no pisar cambios hechos desde la página.
+- Los campos de contacto (teléfonos, links de grupos) están marcados como
+  sensibles en el esquema y no se exponen en lecturas públicas.
+
 ## Cómo trabajamos
 
 `main` está protegido y es la rama de deploy: todo entra por pull request. Las
