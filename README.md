@@ -1,56 +1,59 @@
-# sv
+# Kuarahy
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Plataforma para coordinar la ayuda durante la emergencia por el temporal y la
+crecida del río en Asunción y Central (Paraguay, diciembre 2026). Reemplaza por
+completo a la página anterior de `accioncatolicapy.com/emergencia`.
 
-## Creating a project
+> **Estado:** recién arrancando. Hoy solo hay una pantalla de placeholder.
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Qué va a hacer
 
-```sh
-# create a new project
-npx sv create my-app
+- **Parte pública:** un mapa por barrios que muestra dónde hacen falta manos,
+  con organizaciones, grupos y refugios.
+- **Parte interna (coordinación):** pedidos de ayuda de familias con ubicación,
+  hoja de ruta por zona, estados de cada pedido y quién va.
+
+Los detalles se van definiendo; este README se actualiza con cada decisión.
+
+## Reglas que no se negocian
+
+- Los datos de familias y voluntarios **nunca** van a la parte pública ni al
+  repositorio.
+- No se publican alias ni cuentas de transferencia a nombre de personas.
+- Nada de claves, llaves ni datos reales en el código: van en variables de
+  entorno (`.env`), que no se suben.
+- Mobile first: casi todo el uso es desde el celular, muchas veces con
+  teléfonos viejos y datos débiles. Probar ahí antes de dar algo por listo.
+- Si hay riesgo de vida, primero **132** (Bomberos) o **911**.
+
+## Stack
+
+- [SvelteKit](https://svelte.dev/docs/kit) con Svelte 5 y TypeScript
+- Tailwind CSS 4
+- [Bits UI](https://bits-ui.com) para los componentes accesibles
+- bun como gestor de paquetes
+
+La librería de componentes vive en `src/lib/ui/` (botones, formularios,
+diálogos, layout, toasts) y se importa desde `#lib/ui/index.js`. El color de
+marca se cambia con `--brand` en `src/app.css`.
+
+## Desarrollo
+
+```bash
+bun install
+bun run dev        # servidor local
+bun run check      # tipos y svelte-check
+bun run build      # build de producción
 ```
 
-To recreate this project with the same configuration:
+## Cómo trabajamos
 
-```sh
-# recreate this project
-pnpm dlx sv@1.11.0 create --template minimal --types ts --no-add-ons --install pnpm .
-```
+- Cada cambio en una rama propia y un pull request a `main`.
+- Los cambios en la base van como archivos versionados, que se puedan volver
+  a correr sin romper nada.
 
-## Adding features
+## Créditos
 
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+Los límites de barrios de Asunción de la versión anterior vienen de
+OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL). Si se
+reutilizan, hay que mantener esta atribución.
