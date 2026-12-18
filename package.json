@@ -41,8 +41,8 @@
 		},
 		"runtime": {
 			"name": "node",
-			"version": "^22.23.1",
-			"onFail": "download"
+			"version": ">=22",
+			"onFail": "warn"
 		}
 	},
 	"dependencies": {
