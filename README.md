@@ -65,6 +65,16 @@ https://kuarahy.sauxstudio.com, en Cloudflare Workers.
 
 ## Créditos
 
-Los límites de barrios de Asunción de la versión anterior vienen de
-OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL). Si se
-reutilizan, hay que mantener esta atribución.
+Los créditos son parte del proyecto y se mantienen siempre: visibles en el pie
+de la página y en este README.
+
+- **Acción Católica del Paraguay**: Kuarahy nació como iniciativa suya, a partir
+  de la página Emergencia nacional.
+- **OpenStreetMap**: los límites de barrios de Asunción de la versión anterior
+  son © colaboradores de OpenStreetMap, licencia ODbL. Si se reutilizan, hay
+  que mantener esta atribución.
+- **Municipalidad de Asunción**: los refugios oficiales de la versión anterior
+  salen de su matriz de refugios (emergencia.asuncion.gov.py).
+- **Herramientas**: [Svelte](https://svelte.dev), [Bits UI](https://bits-ui.com),
+  [Tailwind CSS](https://tailwindcss.com), [Lucide](https://lucide.dev) e
+  [Inter](https://rsms.me/inter/).

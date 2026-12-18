@@ -18,6 +18,11 @@ Estas reglas existen para que sea fácil sumar ayuda sin romper nada.
 5. **Si hay riesgo de vida**, primero 132 (Bomberos) o 911. La página no
    reemplaza a los servicios de emergencia.
 
+6. **Los créditos siempre.** Todo lo que se reutilice (datos, código, íconos,
+   imágenes, tipografías) se acredita a quien corresponde, respetando su
+   licencia. Se agrega al pie de la página y a la sección *Créditos* del README
+   en el mismo PR que lo incorpora.
+
 ## Flujo de trabajo
 
 `main` es la rama de deploy y está protegida: nadie sube directo, ni los
