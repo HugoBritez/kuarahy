@@ -1,0 +1,9 @@
+# Copiá este archivo a .dev.vars (no se sube a git) y completalo.
+# En producción van como secretos: `bunx wrangler secret put NOMBRE`.
+
+# Una cadena larga al azar: `openssl rand -base64 32`
+BETTER_AUTH_SECRET=
+
+# Cliente OAuth de Google (tipo "Aplicación web").
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

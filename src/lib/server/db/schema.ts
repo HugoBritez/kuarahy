@@ -1,5 +1,13 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+	customType,
+	index,
+	integer,
+	real,
+	sqliteTable,
+	text,
+	uniqueIndex
+} from 'drizzle-orm/sqlite-core';
 
 /*
  * Esquema de Kuarahy (D1 / SQLite).
@@ -182,3 +190,167 @@ export const situacionOficial = sqliteTable('situacion_oficial', {
 	fecha: text('fecha').notNull(), // tal cual la publica la fuente (ej. 18/12)
 	fuente: text('fuente').notNull()
 });
+
+/* ---------- Usuarios, sesiones y permisos ---------- */
+/*
+ * Las cuatro primeras tablas las usa Better Auth (ver src/lib/features/acceso/auth.server.ts,
+ * donde se mapean sus nombres a los de acá). Los coordinadores entran con
+ * Google; no hay contraseñas. Los voluntarios no tienen cuenta.
+ *
+ * Los roles y permisos NO viven en la base: están en src/lib/features/permisos/permisos.ts.
+ * Una persona puede tener varias asignaciones (rol + zona + categoría).
+ */
+
+/** Fecha ISO 8601 en texto, que del lado de JS es un Date (lo pide Better Auth). */
+const fecha = customType<{ data: Date; driverData: string }>({
+	dataType: () => 'text',
+	toDriver: (valor) => valor.toISOString(),
+	fromDriver: (valor) => new Date(valor)
+});
+
+export const usuarios = sqliteTable('usuarios', {
+	id: text('id').primaryKey(),
+	nombre: text('nombre').notNull(),
+	/** Siempre en minúsculas. */
+	email: text('email').notNull().unique(),
+	emailVerificado: integer('email_verificado', { mode: 'boolean' }).notNull().default(false),
+	imagen: text('imagen'),
+	/** Dar de baja a alguien: pierde todos los permisos y sus sesiones dejan de valer. */
+	activo: integer('activo', { mode: 'boolean' }).notNull().default(true),
+	creado: fecha('creado').notNull().default(ahora),
+	actualizado: fecha('actualizado').notNull().default(ahora)
+});
+
+export const sesiones = sqliteTable(
+	'sesiones',
+	{
+		id: text('id').primaryKey(),
+		usuarioId: text('usuario_id')
+			.notNull()
+			.references(() => usuarios.id, { onDelete: 'cascade' }),
+		token: text('token').notNull().unique(),
+		expira: fecha('expira').notNull(),
+		ip: text('ip'),
+		navegador: text('navegador'),
+		creado: fecha('creado').notNull().default(ahora),
+		actualizado: fecha('actualizado').notNull().default(ahora)
+	},
+	(t) => [index('sesiones_usuario_idx').on(t.usuarioId)]
+);
+
+/** Vínculo con el proveedor de identidad (hoy solo Google). */
+export const cuentas = sqliteTable(
+	'cuentas',
+	{
+		id: text('id').primaryKey(),
+		usuarioId: text('usuario_id')
+			.notNull()
+			.references(() => usuarios.id, { onDelete: 'cascade' }),
+		/** Id de la persona en el proveedor. */
+		cuentaId: text('cuenta_id').notNull(),
+		proveedor: text('proveedor').notNull(), // google
+		accessToken: text('access_token'),
+		refreshToken: text('refresh_token'),
+		idToken: text('id_token'),
+		accessTokenExpira: fecha('access_token_expira'),
+		refreshTokenExpira: fecha('refresh_token_expira'),
+		scope: text('scope'),
+		/** Better Auth la exige en el esquema; queda vacía porque no hay contraseñas. */
+		password: text('password'),
+		creado: fecha('creado').notNull().default(ahora),
+		actualizado: fecha('actualizado').notNull().default(ahora)
+	},
+	(t) => [index('cuentas_usuario_idx').on(t.usuarioId)]
+);
+
+/** Valores temporales de Better Auth (estado del login con Google, códigos por email). */
+export const verificaciones = sqliteTable(
+	'verificaciones',
+	{
+		id: text('id').primaryKey(),
+		identificador: text('identificador').notNull(),
+		valor: text('valor').notNull(),
+		expira: fecha('expira').notNull(),
+		creado: fecha('creado').notNull().default(ahora),
+		actualizado: fecha('actualizado').notNull().default(ahora)
+	},
+	(t) => [index('verificaciones_identificador_idx').on(t.identificador)]
+);
+
+/**
+ * Qué rol tiene una persona y dónde. zona_k o categoria vacíos = todas.
+ * Ejemplo: coordinador de zona, zona lambare, categoría vacía.
+ */
+export const asignaciones = sqliteTable(
+	'asignaciones',
+	{
+		id: text('id').primaryKey(),
+		usuarioId: text('usuario_id')
+			.notNull()
+			.references(() => usuarios.id, { onDelete: 'cascade' }),
+		rol: text('rol').notNull(), // ver ROLES en src/lib/features/permisos/permisos.ts
+		zonaK: text('zona_k').references(() => zonas.k),
+		categoria: text('categoria'), // ver CATEGORIAS en src/lib/features/permisos/permisos.ts
+		creadoPor: text('creado_por').references(() => usuarios.id),
+		creado: text('creado').notNull().default(ahora)
+	},
+	(t) => [index('asignaciones_usuario_idx').on(t.usuarioId)]
+);
+
+/**
+ * Invitaciones: la única forma de crear una cuenta. Se guarda solo el hash
+ * del token; el link completo existe al crearla. Se acepta con una sesión de
+ * Google del mismo email.
+ */
+export const invitaciones = sqliteTable(
+	'invitaciones',
+	{
+		id: text('id').primaryKey(),
+		/** Siempre en minúsculas. */
+		email: text('email').notNull(),
+		rol: text('rol').notNull(),
+		zonaK: text('zona_k').references(() => zonas.k),
+		categoria: text('categoria'),
+		tokenHash: text('token_hash').notNull().unique(),
+		/** Vacío solo en la del primer administrador, creada por script. */
+		invitadoPor: text('invitado_por').references(() => usuarios.id),
+		expira: text('expira').notNull(),
+		aceptada: text('aceptada'),
+		aceptadaPor: text('aceptada_por').references(() => usuarios.id),
+		revocada: text('revocada'),
+		creado: text('creado').notNull().default(ahora)
+	},
+	(t) => [
+		index('invitaciones_email_idx').on(t.email),
+		// Una sola invitación pendiente por email: invitar de nuevo reemplaza la anterior.
+		uniqueIndex('invitaciones_pendiente_idx')
+			.on(t.email)
+			.where(sql`${t.aceptada} is null and ${t.revocada} is null`)
+	]
+);
+
+/**
+ * Registro de lo que pasó: altas, cambios, bajas y cada lectura de datos
+ * sensibles. Solo se agregan filas; nunca se editan ni se borran.
+ */
+export const auditoria = sqliteTable(
+	'auditoria',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		usuarioId: text('usuario_id').references(() => usuarios.id),
+		/** Qué se tocó: lugar, novedad, invitacion, asignacion, usuario… */
+		objeto: text('objeto').notNull(),
+		registroId: text('registro_id'),
+		/** invitacion.crear, asignacion.quitar, familia.ver… */
+		accion: text('accion').notNull(),
+		/** JSON con lo necesario para entender la acción sin ir a buscar el registro. */
+		datos: text('datos', { mode: 'json' }).$type<Record<string, unknown>>(),
+		ip: text('ip'),
+		creado: text('creado').notNull().default(ahora)
+	},
+	(t) => [
+		index('auditoria_registro_idx').on(t.objeto, t.registroId),
+		index('auditoria_creado_idx').on(t.creado),
+		index('auditoria_usuario_idx').on(t.usuarioId)
+	]
+);
