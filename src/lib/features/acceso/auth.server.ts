@@ -4,8 +4,8 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { and, eq, gt, isNull } from 'drizzle-orm';
-import type { Db } from './db';
-import { cuentas, invitaciones, sesiones, usuarios, verificaciones } from './db/schema';
+import type { Db } from '#lib/server/db/index.js';
+import { cuentas, invitaciones, sesiones, usuarios, verificaciones } from '#lib/server/db/schema.js';
 
 export interface EnvAuth {
 	BETTER_AUTH_SECRET: string;

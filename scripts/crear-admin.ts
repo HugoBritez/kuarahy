@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { hashToken, tokenNuevo } from '../src/lib/server/tokens';
+import { hashToken, tokenNuevo } from '../src/lib/shared/server/tokens.server';
 
 const remoto = process.argv.includes('--remote');
 const email = process.env.KUARAHY_ADMIN_EMAIL?.trim().toLowerCase();

@@ -193,11 +193,11 @@ export const situacionOficial = sqliteTable('situacion_oficial', {
 
 /* ---------- Usuarios, sesiones y permisos ---------- */
 /*
- * Las cuatro primeras tablas las usa Better Auth (ver src/lib/server/auth.ts,
+ * Las cuatro primeras tablas las usa Better Auth (ver src/lib/features/acceso/auth.server.ts,
  * donde se mapean sus nombres a los de acá). Los coordinadores entran con
  * Google; no hay contraseñas. Los voluntarios no tienen cuenta.
  *
- * Los roles y permisos NO viven en la base: están en src/lib/permisos.ts.
+ * Los roles y permisos NO viven en la base: están en src/lib/features/permisos/permisos.ts.
  * Una persona puede tener varias asignaciones (rol + zona + categoría).
  */
 
@@ -288,9 +288,9 @@ export const asignaciones = sqliteTable(
 		usuarioId: text('usuario_id')
 			.notNull()
 			.references(() => usuarios.id, { onDelete: 'cascade' }),
-		rol: text('rol').notNull(), // ver ROLES en src/lib/permisos.ts
+		rol: text('rol').notNull(), // ver ROLES en src/lib/features/permisos/permisos.ts
 		zonaK: text('zona_k').references(() => zonas.k),
-		categoria: text('categoria'), // ver CATEGORIAS en src/lib/permisos.ts
+		categoria: text('categoria'), // ver CATEGORIAS en src/lib/features/permisos/permisos.ts
 		creadoPor: text('creado_por').references(() => usuarios.id),
 		creado: text('creado').notNull().default(ahora)
 	},

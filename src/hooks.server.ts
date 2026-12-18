@@ -1,7 +1,7 @@
 import { building } from '$app/env';
-import { crearAuth } from '#lib/server/auth.js';
+import { crearAuth } from '#lib/features/acceso/auth.server.js';
 import { getDb } from '#lib/server/db/index.js';
-import { resolverAccesos } from '#lib/server/permisos.js';
+import { resolverAccesos } from '#lib/features/permisos/permisos.server.js';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { env } from 'cloudflare:workers';

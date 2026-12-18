@@ -1,5 +1,5 @@
-import type { Db } from './db';
-import { auditoria } from './db/schema';
+import type { Db } from '#lib/server/db/index.js';
+import { auditoria } from '#lib/server/db/schema.js';
 
 export interface Evento {
 	objeto: string;

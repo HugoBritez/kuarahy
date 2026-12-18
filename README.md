@@ -44,6 +44,25 @@ La librería de componentes vive en `src/lib/ui/` (botones, formularios,
 diálogos, layout, toasts) y se importa desde `#lib/ui/index.js`. El color de
 marca se cambia con `--brand` en `src/app.css`.
 
+### Estructura
+
+El código se ordena por funcionalidad, como en KiosKit:
+
+```
+src/lib/features/<feature>/
+  *.server.ts      lógica de servidor (cargar datos, acciones, permisos)
+  *.ts             lo que también usa el navegador
+  views/           la pantalla completa de cada página
+  components/      piezas propias de la feature
+src/lib/shared/    lo que usan varias features (auditoría, tokens)
+src/lib/server/db/ esquema y cliente de la base
+src/lib/ui/        librería de componentes
+src/routes/        rutas finas: llaman a la feature y renderizan su vista
+```
+
+Hoy hay cuatro features: `acceso` (entrar y salir), `permisos` (roles y
+controles), `equipo` (invitaciones y asignaciones) y `panel`.
+
 ## Desarrollo
 
 ```bash
@@ -81,7 +100,7 @@ Los voluntarios no necesitan cuenta. El equipo coordinador entra con Google
 solo con invitación: sin una invitación pendiente para su email, no se crea la
 cuenta.
 
-- **Roles y permisos** viven en código, en `src/lib/permisos.ts`. Cada persona
+- **Roles y permisos** viven en código, en `src/lib/features/permisos/permisos.ts`. Cada persona
   tiene una o más asignaciones (rol + zona + categoría; vacío = todas). Para
   cambiar un rol se cambia ese archivo y se abre un PR.
 - **El control está en el servidor:** cada página o acción llama a

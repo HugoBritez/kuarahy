@@ -7,9 +7,9 @@ import {
 	type Permiso,
 	puede,
 	ROLES
-} from '../permisos';
-import type { Db } from './db';
-import { asignaciones, usuarios } from './db/schema';
+} from './permisos';
+import type { Db } from '#lib/server/db/index.js';
+import { asignaciones, usuarios } from '#lib/server/db/schema.js';
 
 /**
  * Lo que puede hacer una persona: una entrada por asignación. Quien está dado
