@@ -6,6 +6,13 @@ completo a la página anterior de `accioncatolicapy.com/emergencia`.
 
 > **Estado:** recién arrancando. Hoy solo hay una pantalla de placeholder.
 
+## Origen
+
+Kuarahy nació como iniciativa de la Acción Católica del Paraguay, a partir de
+la página Emergencia nacional (accioncatolicapy.com/emergencia), creada para
+que la gente supiera dónde hacía falta ayuda durante la emergencia de diciembre
+de 2026.
+
 ## Qué va a hacer
 
 - **Parte pública:** un mapa por barrios que muestra dónde hacen falta manos,
