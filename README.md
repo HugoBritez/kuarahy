@@ -48,9 +48,13 @@ bun run build      # build de producción
 
 ## Cómo trabajamos
 
-- Cada cambio en una rama propia y un pull request a `main`.
-- Los cambios en la base van como archivos versionados, que se puedan volver
-  a correr sin romper nada.
+`main` está protegido y es la rama de deploy: todo entra por pull request. Las
+reglas completas (privacidad, flujo, base de datos, deploy, seguridad) están en
+[CONTRIBUTING.md](CONTRIBUTING.md). Léelas antes de tu primer PR.
+
+## Producción
+
+https://kuarahy.sauxstudio.com, en Cloudflare Workers.
 
 ## Créditos
 
