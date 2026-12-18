@@ -4,7 +4,9 @@ Plataforma para coordinar la ayuda durante la emergencia por el temporal y la
 crecida del río en Asunción y Central (Paraguay, diciembre 2026). Reemplaza por
 completo a la página anterior de `accioncatolicapy.com/emergencia`.
 
-> **Estado:** recién arrancando. Hoy solo hay una pantalla de placeholder.
+> **Estado:** recién arrancando. Hoy solo hay una pantalla de placeholder y la
+> base de datos cargada. El detalle de lo hecho, las decisiones y lo que falta
+> está en [docs/ESTADO.md](docs/ESTADO.md).
 
 ## Origen
 
