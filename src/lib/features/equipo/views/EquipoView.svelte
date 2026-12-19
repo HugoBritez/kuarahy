@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { CATEGORIAS, esCategoria, esRol, ROLES, ROLES_CLAVES } from '#lib/features/permisos/permisos.js';
 	import { Button, Field, Input, toast } from '#lib/ui/index.js';
-	import { fieldClass } from '#lib/ui/utils.js';
+	import { Select } from '#lib/ui/index.js';
 	import type { DatosEquipo } from '../equipo.server';
 
 	/** Lo que devuelve cualquiera de las acciones de la página. */
@@ -41,32 +41,18 @@
 		</Field>
 		<Field label="Rol" description={esRol(rol) ? ROLES[rol].descripcion : undefined} required>
 			{#snippet children({ id })}
-				<select {id} name="rol" class={fieldClass} bind:value={rol}>
-					{#each ROLES_CLAVES as r (r)}
-						<option value={r}>{ROLES[r].etiqueta}</option>
-					{/each}
-				</select>
+				<Select {id} name="rol" bind:value={rol} items={ROLES_CLAVES.map(value => ({ value, label: ROLES[value].etiqueta }))}/>
 			{/snippet}
 		</Field>
 		{#if !esGlobal}
 			<Field label="Zona" description="Vacía = todas las zonas.">
 				{#snippet children({ id })}
-					<select {id} name="zona" class={fieldClass}>
-						<option value="">Todas las zonas</option>
-						{#each data.zonas as z (z.k)}
-							<option value={z.k}>{z.nombre} ({z.grupo})</option>
-						{/each}
-					</select>
+					<Select {id} name="zona" items={[{ value: '', label: 'Todas las zonas' }, ...data.zonas.map(z => ({ value: z.k, label: z.nombre + ' (' + z.grupo + ')' }))]}/>
 				{/snippet}
 			</Field>
 			<Field label="Categoría" description="Vacía = todas las categorías.">
 				{#snippet children({ id })}
-					<select {id} name="categoria" class={fieldClass}>
-						<option value="">Todas las categorías</option>
-						{#each Object.entries(CATEGORIAS) as [k, nombre] (k)}
-							<option value={k}>{nombre}</option>
-						{/each}
-					</select>
+					<Select {id} name="categoria" items={[{ value: '', label: 'Todas las categorías' }, ...Object.entries(CATEGORIAS).map(([value, label]) => ({ value, label }))]}/>
 				{/snippet}
 			</Field>
 		{/if}

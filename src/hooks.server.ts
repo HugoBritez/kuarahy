@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
 import { crearAuth } from '#lib/features/acceso/auth.server.js';
 import { getDb } from '#lib/server/db/index.js';
@@ -21,6 +22,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 		const { id, name, email, image } = sesion.user;
 		event.locals.usuario = { id, nombre: name, email, imagen: image ?? null };
 		event.locals.accesos = await resolverAccesos(db, id);
+	}
+
+	// Una cuenta de voluntariado no da acceso a ninguna ruta del panel.
+	if (event.locals.usuario && !event.locals.accesos.length &&
+		(event.route.id === '/panel' || event.route.id?.startsWith('/panel/'))) {
+		redirect(303, '/?ayudar=sin-rol');
 	}
 
 	// Las rutas /api/auth/* las atiende Better Auth; el resto, SvelteKit.

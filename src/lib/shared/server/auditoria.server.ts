@@ -1,4 +1,5 @@
 import type { Db } from '#lib/server/db/index.js';
+import { sql } from 'drizzle-orm';
 import { auditoria } from '#lib/server/db/schema.js';
 
 export interface Evento {
@@ -22,4 +23,17 @@ export function evento(db: Db, locals: App.Locals, e: Evento) {
 		datos: e.datos ?? null,
 		ip: locals.ip
 	});
+}
+
+/**
+ * Igual que `evento`, pero solo registra si la consulta anterior del mismo
+ * batch cambió alguna fila (`changes()`). Sirve para cambios con control de
+ * concurrencia: si otra persona ganó la carrera, no queda un evento falso.
+ */
+export function eventoSiCambio(db: Db, locals: App.Locals, e: Evento) {
+	return db.insert(auditoria).select(sql`
+		select null, ${locals.usuario?.id ?? null}, ${e.objeto}, ${e.registroId ?? null}, ${e.accion},
+		${JSON.stringify(e.datos ?? null)}, ${locals.ip}, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+		where changes() > 0
+	`);
 }

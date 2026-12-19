@@ -25,7 +25,7 @@ export async function cargarEquipo(locals: App.Locals) {
 				categoria: asignaciones.categoria
 			})
 			.from(usuarios)
-			.leftJoin(asignaciones, eq(asignaciones.usuarioId, usuarios.id))
+			.innerJoin(asignaciones, eq(asignaciones.usuarioId, usuarios.id))
 			.where(eq(usuarios.activo, true))
 			.orderBy(asc(usuarios.nombre)),
 		db

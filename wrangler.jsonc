@@ -17,6 +17,9 @@
 			"migrations_dir": "drizzle"
 		}
 	],
+	"r2_buckets": [
+		{ "binding": "ARCHIVOS", "bucket_name": "kuarahy-archivos-privados" }
+	],
 	"observability": { "enabled": true },
 	"previews": {}
 }

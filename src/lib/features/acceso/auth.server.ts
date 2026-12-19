@@ -1,7 +1,7 @@
 import { getRequestEvent } from '$app/server';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError } from 'better-auth/api';
+import { APIError, getOAuthState } from 'better-auth/api';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { Db } from '#lib/server/db/index.js';
@@ -35,8 +35,7 @@ export async function hayInvitacionPendiente(db: Db, email: string) {
  * existe dentro del request. Es barato: no abre conexiones.
  *
  * - Se entra solo con Google; no hay contraseñas.
- * - Alta cerrada: solo se crea una cuenta si hay una invitación pendiente
- *   para ese email (ver src/routes/invitacion).
+ * - Ayudar permite crear cuentas sin rol. El panel exige una asignación.
  * - Una persona dada de baja (usuarios.activo = false) no puede iniciar sesión.
  */
 export function crearAuth(env: EnvAuth, db: Db, origen: string) {
@@ -62,6 +61,8 @@ export function crearAuth(env: EnvAuth, db: Db, origen: string) {
 			},
 			async validateUserInfo({ user, source }) {
 				if (source.action !== 'create-user') return;
+				const estado = await getOAuthState();
+				if (estado?.callbackURL === '/?ayudar=google' && user.emailVerified) return;
 				if (!user.email || !(await hayInvitacionPendiente(db, user.email))) {
 					return {
 						error: 'sin_invitacion',

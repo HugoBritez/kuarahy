@@ -1,0 +1,1 @@
+ALTER TABLE `voluntarios` ADD `grupo_id` text REFERENCES grupos_whatsapp(id);

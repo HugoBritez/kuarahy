@@ -209,6 +209,8 @@ export async function cargarEmergenciaPublica(db: Db, origen: string) {
 		db
 			.select({
 				id: gruposWhatsapp.id,
+				zonaK: gruposWhatsapp.zonaK,
+				categoria: gruposWhatsapp.categoria,
 				nombre: gruposWhatsapp.nombre,
 				descripcion: gruposWhatsapp.descripcion,
 				fuente: gruposWhatsapp.fuente
@@ -333,6 +335,8 @@ export type DatosPublicosEmergencia = {
 		lng: number | null;
 	}[];
 	gruposWhatsapp: {
+		zonaK: string | null;
+		categoria: string | null;
 		id: string;
 		nombre: string;
 		descripcion: string | null;

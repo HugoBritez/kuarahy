@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import type { LugarPublico } from '../emergencia.server';
 	import {
 		armarLinkMaps,
@@ -14,6 +14,7 @@
 
 	interface Props {
 		open: boolean;
+		regreso?: string;
 		lugar: LugarPublico | null;
 		nombreTipoTarea: Record<string, string>;
 		nombreZona: Record<string, string>;
@@ -27,6 +28,7 @@
 
 	let {
 		open = $bindable(false),
+		regreso = 'Volver',
 		lugar,
 		nombreTipoTarea,
 		nombreZona,
@@ -250,7 +252,7 @@
 							} else if (result.type === 'success') {
 								onMarcarVoyLocal(lugar.id);
 								toast.success('¡Gracias! Anotamos que vas a ir a dar una mano.');
-								await invalidateAll();
+								await refreshAll();
 							} else if (result.type === 'failure') {
 								errorAccion =
 									(result.data as { error?: string } | undefined)?.error ??
@@ -296,7 +298,7 @@
 								errorAccion = 'No se pudo confirmar el envío. Comprobá la conexión y verificá el estado antes de repetirlo.';
 							} else if (result.type === 'success') {
 								toast.success('Confirmado: el lugar sigue necesitando voluntarios.');
-								await invalidateAll();
+								await refreshAll();
 							} else if (result.type === 'failure') {
 								errorAccion =
 									(result.data as { error?: string } | undefined)?.error ??
@@ -340,7 +342,7 @@
 								textoNovedad = '';
 								fuenteNovedad = '';
 								toast.success('Novedad publicada en el historial del lugar.');
-								await invalidateAll();
+								await refreshAll();
 							} else if (result.type === 'failure') {
 								errorAccion =
 									(result.data as { error?: string } | undefined)?.error ??
@@ -420,4 +422,7 @@
 			{/if}
 		</div>
 	{/if}
+	{#snippet footer()}
+		<Button fullWidth variant="secondary" onclick={() => open = false}>{regreso}</Button>
+	{/snippet}
 </Dialog>

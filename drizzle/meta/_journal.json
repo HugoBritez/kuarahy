@@ -43,6 +43,48 @@
       "when": 1797644057591,
       "tag": "0005_simplificar_acceso",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797645737309,
+      "tag": "0006_google_voluntariado",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797692318355,
+      "tag": "0007_equipo_voluntario",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797692684457,
+      "tag": "0008_equipos_por_zona",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797693377996,
+      "tag": "0009_responsables_equipos",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797693978575,
+      "tag": "0010_tareas",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797711792551,
+      "tag": "0011_donaciones",
+      "breakpoints": true
     }
   ]
 }

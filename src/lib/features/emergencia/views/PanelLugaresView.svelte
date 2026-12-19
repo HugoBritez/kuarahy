@@ -1,10 +1,11 @@
 <script lang="ts">
+	import GestionGrupos from '../components/GestionGrupos.svelte';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { tiempoRelativo } from '#lib/shared/coordenadas.js';
 	import { toast } from '#lib/ui/index.js';
-	import { fieldClass } from '#lib/ui/utils.js';
-	import { CheckCircle2, ExternalLink, EyeOff, Lock } from '@lucide/svelte';
+	import { Select } from '#lib/ui/index.js';
+	import { CheckCircle2,  EyeOff, Lock } from '@lucide/svelte';
 	import type { DatosLugaresPanel } from '../panel-lugares.server';
 
 	let { data }: { data: DatosLugaresPanel } = $props();
@@ -23,25 +24,19 @@
 </script>
 
 <div>
-	<h1 class="text-2xl font-extrabold tracking-tight text-navy">Lugares públicos y canales</h1>
+	<h1 class="text-2xl font-extrabold tracking-tight text-navy">Lugares y equipos</h1>
 	<p class="text-xs text-muted sm:text-sm">
 		Verificá o cerrá puntos comunitarios dentro de tus zonas asignadas. Los contactos privados solo
 		se muestran si tu rol tiene permiso.
 	</p>
 </div>
 
+{#if data.puedeGrupos}<GestionGrupos {data}/>{/if}
+
 <div class="flex flex-wrap items-center gap-3">
-	<select
-		aria-label="Filtrar por zona"
-		value={data.filtros.zona}
-		onchange={(e) => aplicarFiltro({ zona: e.currentTarget.value })}
-		class="{fieldClass} w-auto min-w-56 rounded-full bg-surface"
-	>
-		<option value="">Todas mis zonas ({data.zonasDisponibles.length})</option>
-		{#each data.zonasDisponibles as z (z.k)}
-			<option value={z.k}>{z.nombre} ({z.grupo})</option>
-		{/each}
-	</select>
+	<Select class="sm:w-64" ariaLabel="Todas las zonas" value={data.filtros.zona || '__all'}
+			items={[{ value: '__all', label: 'Todas las zonas' }, ...data.zonasDisponibles.map(z => ({ value: z.k, label: z.nombre }))]}
+			onValueChange={value => aplicarFiltro({ zona: value === '__all' ? '' : value })} />
 
 	<label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-navy select-none">
 		<input
@@ -196,35 +191,3 @@
 		</article>
 	{/each}
 </section>
-
-{#if data.puedeGrupos && data.grupos.length > 0}
-	<section class="flex flex-col gap-2.5 border-t border-border pt-6">
-		<div>
-			<h2 class="text-lg font-extrabold text-navy">Enlaces internos de grupos de WhatsApp</h2>
-			<p class="text-xs text-muted">
-				Solo visibles para coordinadores con permiso <code>grupos.editar</code> para derivar
-				voluntarios anotados.
-			</p>
-		</div>
-
-		<div class="grid gap-2.5 sm:grid-cols-2">
-			{#each data.grupos as g (g.id)}
-				<div class="flex flex-col justify-between gap-2 rounded-2xl border border-border bg-surface p-4 text-xs">
-					<div>
-						<p class="text-sm font-bold text-navy">{g.nombre}</p>
-						{#if g.descripcion}<p class="mt-0.5 text-muted">{g.descripcion}</p>{/if}
-					</div>
-					<a
-						href={g.link}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="inline-flex w-fit items-center gap-1 font-bold text-[#376849] underline"
-					>
-						Abrir invitación de grupo
-						<ExternalLink class="size-3" />
-					</a>
-				</div>
-			{/each}
-		</div>
-	</section>
-{/if}

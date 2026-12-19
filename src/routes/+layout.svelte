@@ -17,7 +17,7 @@
 </svelte:head>
 
 <div class="flex min-h-dvh flex-col bg-background text-foreground">
-	{#if page.url.pathname !== '/'}
+	{#if page.url.pathname !== '/' && !page.url.pathname.startsWith('/panel')}
 		<header class="bg-civic-bar text-white shadow-xs">
 			<div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
 				<a
@@ -54,7 +54,7 @@
 		{@render children()}
 	</div>
 
-	{#if page.url.pathname !== '/'}
+	{#if page.url.pathname !== '/' && !page.url.pathname.startsWith('/panel')}
 		<Creditos />
 	{/if}
 </div>
