@@ -5,7 +5,7 @@
 	import { CATEGORIAS, esCategoria } from '#lib/features/permisos/permisos.js';
 	import { linkWhatsappTelefono, tiempoRelativo } from '#lib/shared/coordenadas.js';
 	import { Button, Input, toast } from '#lib/ui/index.js';
-	import { fieldClass } from '#lib/ui/utils.js';
+	import { Select } from '#lib/ui/index.js';
 	import { Lock, MessageCircle, Phone, Truck } from '@lucide/svelte';
 	import { ESTADOS_VOLUNTARIO } from '../voluntarios';
 	import type { DatosVoluntariosPanel } from '../voluntarios.server';
@@ -50,41 +50,17 @@
 
 <!-- Filtros de alcance -->
 <div class="grid gap-2.5 sm:grid-cols-3">
-	<select
-		aria-label="Filtrar por ciudad o zona"
-		value={data.filtros.zona}
-		onchange={(e) => aplicarFiltro({ zona: e.currentTarget.value })}
-		class="{fieldClass} rounded-full bg-surface"
-	>
-		<option value="">Todas mis zonas ({data.zonasDisponibles.length})</option>
-		{#each data.zonasDisponibles as z (z.k)}
-			<option value={z.k}>{z.nombre} ({z.grupo})</option>
-		{/each}
-	</select>
+	<Select ariaLabel="Todas las zonas" value={data.filtros.zona || '__all'}
+			items={[{ value: '__all', label: 'Todas las zonas' }, ...data.zonasDisponibles.map(z => ({ value: z.k, label: z.nombre }))]}
+			onValueChange={value => aplicarFiltro({ zona: value === '__all' ? '' : value })} />
 
-	<select
-		aria-label="Filtrar por categoría"
-		value={data.filtros.categoria}
-		onchange={(e) => aplicarFiltro({ categoria: e.currentTarget.value })}
-		class="{fieldClass} rounded-full bg-surface"
-	>
-		<option value="">Todas mis categorías ({data.categoriasDisponibles.length})</option>
-		{#each data.categoriasDisponibles as cat (cat)}
-			<option value={cat}>{CATEGORIAS[cat]}</option>
-		{/each}
-	</select>
+	<Select ariaLabel="Todas las categorías" value={data.filtros.categoria || '__all'}
+			items={[{ value: '__all', label: 'Todas las categorías' }, ...data.categoriasDisponibles.map(value => ({ value, label: CATEGORIAS[value] }))]}
+			onValueChange={value => aplicarFiltro({ categoria: value === '__all' ? '' : value })} />
 
-	<select
-		aria-label="Filtrar por estado"
-		value={data.filtros.estado}
-		onchange={(e) => aplicarFiltro({ estado: e.currentTarget.value })}
-		class="{fieldClass} rounded-full bg-surface"
-	>
-		<option value="">Todos los estados</option>
-		{#each Object.entries(ESTADOS_VOLUNTARIO) as [k, et] (k)}
-			<option value={k}>{et}</option>
-		{/each}
-	</select>
+	<Select ariaLabel="Todos los estados" value={data.filtros.estado || '__all'}
+			items={[{ value: '__all', label: 'Todos los estados' }, ...Object.entries(ESTADOS_VOLUNTARIO).map(([value, label]) => ({ value, label }))]}
+			onValueChange={value => aplicarFiltro({ estado: value === '__all' ? '' : value })} />
 </div>
 
 <label class="inline-flex w-fit cursor-pointer items-center gap-2 text-xs font-semibold text-navy select-none">
@@ -145,13 +121,13 @@
 						<div class="flex flex-wrap items-center gap-1.5 text-xs">
 							{#if waUrl}
 								<a
-									href={waUrl}
+									href={v.invitacion ? waUrl + '?text=' + encodeURIComponent('¡Hola! Te escribimos desde Kuarahy. Para sumarte a ' + v.grupoNombre + ', abrí esta invitación de WhatsApp: ' + v.invitacion) : waUrl}
 									target="_blank"
 									rel="noopener noreferrer"
-									class="inline-flex items-center gap-1 rounded-full bg-[#376849] px-3 py-1.5 font-bold text-white hover:bg-[#2c563b]"
+									class="inline-flex items-center gap-1 rounded-full min-h-11 bg-[#4c6393] px-3 font-bold text-white hover:bg-[#3f5582]"
 								>
 									<MessageCircle class="size-3.5" />
-									WhatsApp
+									{v.invitacion ? 'Invitar por WhatsApp' : 'WhatsApp'}
 								</a>
 							{/if}
 							<a
@@ -171,6 +147,7 @@
 				</div>
 
 				<div class="flex flex-wrap gap-1.5">
+					{#if v.grupoNombre}<span class="text-sm font-semibold text-[#4c6393]">Equipo · {v.grupoNombre}</span>{/if}
 					{#each v.categorias as cat (cat)}
 						<span class="rounded-full bg-[#e7edf8] px-2.5 py-0.5 text-[11px] font-semibold text-[#263f6b]">
 							{esCategoria(cat) ? CATEGORIAS[cat] : cat}
@@ -213,16 +190,13 @@
 									if (result.type === 'success') {
 										editandoId = null;
 										toast.success('Voluntario actualizado.');
-									}
+									} else toast.error(result.type === 'failure' ? String(result.data?.error) : 'No se pudo guardar.');
 								};
 							}}
 						>
 							<input type="hidden" name="id" value={v.id} />
-							<select name="estado" value={v.estado} class="{fieldClass} sm:w-44">
-								{#each Object.entries(ESTADOS_VOLUNTARIO) as [k, et] (k)}
-									<option value={k}>{et}</option>
-								{/each}
-							</select>
+							<input type="hidden" name="grupoId" value={v.grupoId ?? ''} />
+							<Select name="estado" ariaLabel="Estado del voluntario" value={v.estado} class="sm:w-44" items={Object.entries(ESTADOS_VOLUNTARIO).filter(([k]) => k !== 'activo' || v.grupoId).map(([value, label]) => ({ value, label }))}/>
 							<Input
 								name="notas"
 								value={v.notas ?? ''}

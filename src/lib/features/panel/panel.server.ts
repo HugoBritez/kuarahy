@@ -2,6 +2,7 @@ import { invalidarCachePublico } from '#lib/features/emergencia/emergencia.serve
 import { puede } from '#lib/features/permisos/permisos.js';
 import { exigir } from '#lib/features/permisos/permisos.server.js';
 import {
+	auditoria,
 	lugares,
 	pedidosFamilia,
 	situacionOficial,
@@ -10,8 +11,9 @@ import {
 } from '#lib/server/db/schema.js';
 import { condicionAlcance } from '#lib/shared/server/alcance.server.js';
 import { evento } from '#lib/shared/server/auditoria.server.js';
+import { contarTareasInicio } from '#lib/features/tareas/tareas.server.js';
 import { fail, redirect } from '@sveltejs/kit';
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 /** Todo lo que está bajo /panel exige sesión. Cada página además exige su permiso. */
 export function cargarPanel(locals: App.Locals, url: URL) {
@@ -34,6 +36,14 @@ export async function cargarInicio(locals: App.Locals) {
 		db.select().from(situacionOficial).where(eq(situacionOficial.id, 1)).limit(1)
 	]);
 
+	const alcance = condicionAlcance(locals.accesos, 'pedidos.ver', pedidosFamilia.zonaK, pedidosFamilia.categoria);
+	const pendientes = await db.select({
+		id: pedidosFamilia.id, zonaK: pedidosFamilia.zonaK, zona: zonas.nombre,
+		categoria: pedidosFamilia.categoria, urgente: pedidosFamilia.urgente,
+		creado: pedidosFamilia.creado, descripcion: pedidosFamilia.descripcion
+	}).from(pedidosFamilia).innerJoin(zonas, eq(zonas.k, pedidosFamilia.zonaK))
+		.where(and(alcance, eq(pedidosFamilia.estado, 'nuevo'), isNull(pedidosFamilia.responsable)))
+		.orderBy(desc(pedidosFamilia.urgente), asc(pedidosFamilia.creado)).limit(6);
 	let pedidosNuevos = 0;
 	let pedidosEnCamino = 0;
 	if (puede(locals.accesos, 'pedidos.ver')) {
@@ -94,7 +104,10 @@ export async function cargarInicio(locals: App.Locals) {
 		lugaresSinVerificar = sinVer?.n ?? 0;
 	}
 
+	const tareasResumen = await contarTareasInicio(locals);
+
 	return {
+		pendientes: pendientes.map(p => ({ ...p, gestionar: puede(locals.accesos, 'pedidos.gestionar', p) })),
 		nombresZona: Object.fromEntries(filasZonas.map((z) => [z.k, z.nombre])),
 		situacionOficial: oficial ?? null,
 		resumen: {
@@ -102,7 +115,9 @@ export async function cargarInicio(locals: App.Locals) {
 			pedidosEnCamino,
 			voluntariosPendientes,
 			voluntariosTotal,
-			lugaresSinVerificar
+			lugaresSinVerificar,
+			tareasVencidas: tareasResumen.vencidas,
+			tareasSinAsignar: tareasResumen.sinAsignar
 		}
 	};
 }
@@ -142,4 +157,26 @@ export async function guardarSituacionOficial(locals: App.Locals, form: FormData
 
 	await invalidarCachePublico(origen);
 	return { accion: 'situacion', ok: true };
+}
+
+export async function asignarDesdeInicio(locals: App.Locals, form: FormData) {
+	const usuario = exigir(locals, 'pedidos.gestionar');
+	const id = String(form.get('id') ?? '');
+	const responsable = String(form.get('responsable') ?? '').trim();
+	if (!responsable || responsable.length > 120) return fail(400, { error: 'Ingresá una persona o equipo.' });
+	const alcance = condicionAlcance(locals.accesos, 'pedidos.gestionar', pedidosFamilia.zonaK, pedidosFamilia.categoria);
+	const datos = JSON.stringify({ estadoAnterior: 'nuevo', estadoNuevo: 'alguien_va', responsable });
+	// changes() corresponde al UPDATE anterior en la misma transacción de D1.
+	const [filas] = await locals.db.batch([
+		locals.db.update(pedidosFamilia).set({
+			estado: 'alguien_va', responsable, asignadoPor: usuario.id, actualizado: new Date().toISOString()
+		}).where(and(alcance, eq(pedidosFamilia.id, id), eq(pedidosFamilia.estado, 'nuevo'),
+			isNull(pedidosFamilia.responsable))).returning({ id: pedidosFamilia.id }),
+		locals.db.insert(auditoria).select(sql`
+			select null, ${usuario.id}, 'pedido_familia', ${id}, 'pedido.estado', ${datos}, ${locals.ip},
+			strftime('%Y-%m-%dT%H:%M:%fZ','now') where changes() = 1
+		`)
+	]);
+	if (!filas.length) return fail(409, { error: 'El pedido ya cambió. Actualizá el resumen.' });
+	return { ok: true };
 }

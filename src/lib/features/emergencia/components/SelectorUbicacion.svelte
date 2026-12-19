@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { extraerCoordenadasMaps } from '#lib/shared/coordenadas.js';
 	import { Input } from '#lib/ui/index.js';
 	import { Check, Link2, LocateFixed, MapPin } from '@lucide/svelte';
@@ -45,6 +46,8 @@
 	let modo = $state<'pin' | 'gps' | 'link'>('pin');
 	let estadoGps = $state<string | null>(null);
 	let cargandoGps = $state(false);
+	let vigente = true;
+	onDestroy(() => { vigente = false; });
 	let avisoLink = $state<string | null>(null);
 
 	// Centra el selector cuando el usuario elige zona o barrio y aún no marcó pin.
@@ -60,13 +63,18 @@
 		estadoGps = 'Buscando señal GPS del celular…';
 		navigator.geolocation.getCurrentPosition(
 			(pos) => {
+				if (!vigente) return;
 				cargandoGps = false;
+				if (modo !== 'gps') return;
+				mapaUrl = '';
 				lat = Math.round(pos.coords.latitude * 1e6) / 1e6;
 				lng = Math.round(pos.coords.longitude * 1e6) / 1e6;
 				estadoGps = `Ubicación tomada (${lat.toFixed(5)}, ${lng.toFixed(5)}). Podés ajustar el pin en el mapa.`;
 			},
 			(err) => {
+				if (!vigente) return;
 				cargandoGps = false;
+				if (modo !== 'gps') return;
 				estadoGps =
 					err.code === err.PERMISSION_DENIED
 						? 'No diste permiso de ubicación. Activá el permiso o marcá el pin en el mapa.'
@@ -78,6 +86,7 @@
 
 	function procesarLink(valor: string) {
 		mapaUrl = valor;
+		lat = lng = null;
 		if (!valor.trim()) {
 			avisoLink = null;
 			return;
@@ -89,20 +98,8 @@
 			avisoLink = `Coordenadas detectadas en Paraguay (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}).`;
 		} else {
 			avisoLink =
-				'Guardaremos el link tal cual. Si querés que aparezca en el mapa de inmediato, tocá también el punto en el mapa.';
+				'Se enviará el enlace. Revisá que corresponda al lugar correcto.';
 		}
-	}
-
-	function centrarSegunZona(): { lat: number; lng: number } | null {
-		if (barrioId != null) {
-			const b = barrios.find((x) => x.id === barrioId);
-			if (b?.lat != null && b?.lng != null) return { lat: b.lat, lng: b.lng };
-		}
-		if (zonaK) {
-			const z = zonas.find((x) => x.k === zonaK);
-			if (z?.lat != null && z?.lng != null) return { lat: z.lat, lng: z.lng };
-		}
-		return null;
 	}
 </script>
 
@@ -116,6 +113,8 @@
 					lat = null;
 					lng = null;
 					estadoGps = null;
+					mapaUrl = '';
+					modo = 'pin';
 				}}
 				class="cursor-pointer text-xs font-medium text-muted underline hover:text-foreground"
 			>
@@ -130,46 +129,40 @@
 			type="button"
 			onclick={() => {
 				modo = 'pin';
-				if (lat == null || lng == null) {
-					const centro = centrarSegunZona();
-					if (centro) {
-						lat = centro.lat;
-						lng = centro.lng;
-					}
-				}
+				estadoGps = null;
 			}}
-			class="press flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors {modo ===
+			class="press flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors {modo ===
 			'pin'
 				? 'border-[#4c6393] bg-[#4c6393] text-white'
 				: 'border-border bg-white text-foreground hover:bg-default/50'}"
 		>
 			<MapPin class="size-3.5 shrink-0" />
-			<span>Pin en mapa</span>
+			<span>Mapa</span>
 		</button>
 
 		<button
 			type="button"
 			onclick={usarUbicacionCelular}
 			disabled={cargandoGps}
-			class="press flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors {modo ===
+			class="press flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors {modo ===
 			'gps'
 				? 'border-[#4c6393] bg-[#4c6393] text-white'
 				: 'border-border bg-white text-foreground hover:bg-default/50'}"
 		>
 			<LocateFixed class="size-3.5 shrink-0" />
-			<span>{cargandoGps ? 'Buscando…' : 'Mi celular'}</span>
+			<span>{cargandoGps ? 'Buscando…' : 'GPS'}</span>
 		</button>
 
 		<button
 			type="button"
 			onclick={() => (modo = 'link')}
-			class="press flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors {modo ===
+			class="press flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors {modo ===
 			'link'
 				? 'border-[#4c6393] bg-[#4c6393] text-white'
 				: 'border-border bg-white text-foreground hover:bg-default/50'}"
 		>
 			<Link2 class="size-3.5 shrink-0" />
-			<span>Link de Maps</span>
+			<span>Enlace</span>
 		</button>
 	</div>
 
@@ -206,13 +199,16 @@
 		pin={pinVista}
 		alturaClase="h-56 sm:h-64"
 		onPinChange={(coords) => {
+			modo = 'pin';
+			estadoGps = avisoLink = null;
+			mapaUrl = '';
 			lat = coords.lat;
 			lng = coords.lng;
 		}}
 	/>
 
 	{#if lat != null && lng != null}
-		<p class="inline-flex items-center gap-1.5 text-xs font-medium text-[#245336]">
+		<p class="inline-flex items-center gap-1.5 text-xs font-medium text-[#405580]">
 			<Check class="size-3.5 shrink-0" />
 			Coordenadas listas: {lat.toFixed(5)}, {lng.toFixed(5)}
 		</p>

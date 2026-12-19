@@ -32,6 +32,7 @@ export async function resolverAccesos(db: Db, usuarioId: string): Promise<Acceso
 /** Corta con 401 si no hay sesión. Devuelve la persona. */
 export function exigirSesion(locals: App.Locals) {
 	if (!locals.usuario) error(401, 'Tenés que iniciar sesión.');
+	if (!locals.accesos.length) error(403, 'Necesitás un rol de coordinación.');
 	return locals.usuario;
 }
 

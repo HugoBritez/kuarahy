@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { Button, Dialog, Field, Input, Textarea, toast } from '#lib/ui/index.js';
 	import { fieldClass } from '#lib/ui/utils.js';
 	import SelectorUbicacion from './SelectorUbicacion.svelte';
@@ -92,13 +92,13 @@
 					errorForm = 'No se pudo confirmar el envío. Comprobá la conexión y verificá el estado antes de repetirlo.';
 				} else if (result.type === 'success') {
 					const nuevoId = (result.data as { lugarId?: string } | undefined)?.lugarId;
-					open = false;
 					lat = null;
 					lng = null;
 					mapaUrl = '';
 					toast.success('¡Lugar sumado al mapa! Coordinación lo revisará para verificarlo.');
-					await invalidateAll();
-					if (nuevoId) onLugarCreado?.(nuevoId);
+					await refreshAll();
+					if (nuevoId && onLugarCreado && open) onLugarCreado(nuevoId);
+					else open = false;
 				} else if (result.type === 'failure') {
 					errorForm =
 						(result.data as { error?: string } | undefined)?.error ??

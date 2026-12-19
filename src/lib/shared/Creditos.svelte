@@ -1,3 +1,7 @@
+<script lang="ts">
+	import { ArrowUpRight } from '@lucide/svelte';
+</script>
+
 <footer class="border-t border-border bg-surface/70 px-4 py-6 text-xs text-muted sm:px-6">
 	<div class="mx-auto flex max-w-6xl flex-col gap-2.5">
 		<p class="leading-relaxed">
@@ -41,5 +45,17 @@
 			<a class="font-semibold text-danger underline" href="tel:132">132</a> (Bomberos Voluntarios) o al
 			<a class="font-semibold text-danger underline" href="tel:911">911</a> (Policía Nacional).
 		</p>
+		<section aria-label="Desarrollo" class="mt-2 border-t border-border pt-2">
+			<a
+				href="https://sauxstudio.com"
+				target="_blank"
+				rel="noopener noreferrer"
+				class="flex min-h-11 items-center justify-between gap-2 text-sm text-navy hover:underline focus-visible:focus-ring"
+			>
+				<span>Desarrollado por <strong class="font-semibold">Saux</strong></span>
+				<ArrowUpRight class="size-5 shrink-0" aria-hidden="true" />
+				<span class="sr-only">Se abre en otra pestaña</span>
+			</a>
+		</section>
 	</div>
 </footer>

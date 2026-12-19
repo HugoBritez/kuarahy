@@ -1,4 +1,4 @@
-import { guardarSesion, nuevaSesion, condicionSesion } from './acceso.server.js';
+import { guardarSesion, nuevaSesion, accesoVoluntario } from './acceso.server.js';
 import type { Cookies } from '@sveltejs/kit';
 import { leerTransporte } from './transporte.js';
 import {
@@ -8,7 +8,7 @@ import {
 	type Categoria
 } from '#lib/features/permisos/permisos.js';
 import { exigir } from '#lib/features/permisos/permisos.server.js';
-import { lugares, voluntarios, zonas } from '#lib/server/db/schema.js';
+import { gruposWhatsapp, lugares, voluntarios, zonas } from '#lib/server/db/schema.js';
 import {
 	categoriasPermitidas,
 	condicionAlcance,
@@ -16,18 +16,20 @@ import {
 } from '#lib/shared/server/alcance.server.js';
 import { evento } from '#lib/shared/server/auditoria.server.js';
 import { fail } from '@sveltejs/kit';
-import { and, asc, desc, eq, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, type SQL } from 'drizzle-orm';
 import { esEstadoVoluntario } from './voluntarios';
 
 /**
- * Inscripción pública sin cuenta: solo datos mínimos (nombre, teléfono,
+ * Inscripción pública con Google opcional: solo datos mínimos (nombre, teléfono,
  * ciudad/zona, 1 a 12 categorías y consentimiento explícito).
  */
 export async function inscribirVoluntarioPublico(locals: App.Locals, form: FormData, cliente?: { cookies: Cookies; url: URL }) {
-	const condicion = cliente && await condicionSesion(cliente.cookies);
+	const acceso = cliente && await accesoVoluntario(locals, cliente.cookies);
+	if (acceso?.baja) return fail(403, { error: 'Tu inscripción está dada de baja. Consultá con coordinación.' });
+	const condicion = acceso?.condicion;
 	if (condicion) {
 		const [actual] = await locals.db.select({ id: voluntarios.id }).from(voluntarios).where(condicion).limit(1);
-		if (actual) return fail(409, { error: 'Ya tenés una inscripción en este dispositivo. Abrí Ayudar → Ya soy voluntario para gestionarla.' });
+		if (actual) return fail(409, { error: 'Ya tenés una inscripción. Abrí Ayudar → Mi perfil para gestionarla.' });
 	}
 	const nombre = String(form.get('nombre') ?? '').trim();
 	const telefono = String(form.get('telefono') ?? '').trim();
@@ -104,7 +106,17 @@ export async function inscribirVoluntarioPublico(locals: App.Locals, form: FormD
 		if (l) lugarId = l.id;
 	}
 
-	const sesion = cliente ? await nuevaSesion() : null;
+	const grupoId = String(form.get('grupoId') ?? '').trim() || null;
+	if (grupoId) {
+		const [grupo] = await db.select({ zonaK: gruposWhatsapp.zonaK, categoria: gruposWhatsapp.categoria }).from(gruposWhatsapp)
+			.where(and(eq(gruposWhatsapp.id, grupoId), eq(gruposWhatsapp.oculto, false))).limit(1);
+		if (grupo && ((grupo.zonaK && grupo.zonaK !== zonaK) ||
+			(grupo.categoria && grupo.categoria !== categoriasElegidas[0]))) {
+			return fail(400, { error: 'La ciudad o el área del equipo cambió. Volvé a elegirlo.' });
+		}
+		if (!grupo) return fail(400, { error: 'Este equipo ya no está disponible.' });
+	}
+	const sesion = cliente && !locals.usuario ? await nuevaSesion() : null;
 	const id = crypto.randomUUID();
 	const categoriaPrincipal = categoriasElegidas[0]!;
 
@@ -120,7 +132,9 @@ export async function inscribirVoluntarioPublico(locals: App.Locals, form: FormD
 			tieneVehiculo,
 			...transporte?.datos,
 			...sesion?.campos,
+			usuarioId: locals.usuario?.id ?? null,
 			lugarId,
+			grupoId,
 			consentimiento: true,
 			estado: 'pendiente'
 		}),
@@ -195,12 +209,19 @@ export async function cargarVoluntariosPanel(locals: App.Locals, url: URL) {
 				radioLng: voluntarios.radioLng,
 				lugarId: voluntarios.lugarId,
 				lugarNombre: lugares.nombre,
+				grupoId: voluntarios.grupoId,
+				grupoNombre: gruposWhatsapp.nombre,
+				grupoZona: gruposWhatsapp.zonaK,
+				grupoArea: gruposWhatsapp.categoria,
+				grupoLink: gruposWhatsapp.link,
+				grupoOculto: gruposWhatsapp.oculto,
 				estado: voluntarios.estado,
 				notas: voluntarios.notas,
 				creado: voluntarios.creado
 			})
 			.from(voluntarios)
 			.leftJoin(lugares, eq(lugares.id, voluntarios.lugarId))
+			.leftJoin(gruposWhatsapp, eq(gruposWhatsapp.id, voluntarios.grupoId))
 			.where(condiciones.length ? and(...condiciones) : undefined)
 			.orderBy(desc(voluntarios.creado))
 			.limit(200),
@@ -234,6 +255,12 @@ export async function cargarVoluntariosPanel(locals: App.Locals, url: URL) {
 				radioLng: v.radioLng,
 			} : null,
 			lugarNombre: v.lugarNombre,
+			grupoId: v.grupoId,
+			grupoNombre: v.grupoNombre,
+			invitacion: puedeTelefono && v.estado !== 'baja' && !v.grupoOculto &&
+				v.grupoZona === v.zonaK && esCategoria(v.grupoArea) && v.grupoArea === v.categoria &&
+				puede(locals.accesos, 'grupos.editar', alcanceFila) &&
+				v.grupoLink?.startsWith('https://chat.whatsapp.com/') ? v.grupoLink : null,
 			estado: v.estado,
 			notas: v.notas,
 			creado: v.creado,
@@ -288,6 +315,7 @@ export async function actualizarVoluntarioPanel(locals: App.Locals, form: FormDa
 			id: voluntarios.id,
 			zonaK: voluntarios.zonaK,
 			categoria: voluntarios.categoria,
+			grupoId: voluntarios.grupoId,
 			estado: voluntarios.estado
 		})
 		.from(voluntarios)
@@ -302,21 +330,27 @@ export async function actualizarVoluntarioPanel(locals: App.Locals, form: FormDa
 		categoria: actual.categoria
 	});
 
-	await db.batch([
-		db
+	if ((form.get('grupoId') || null) !== actual.grupoId)
+		return fail(409, { error: 'El equipo cambió. Actualizá la lista.' });
+	if (estado === 'activo' && !actual.grupoId)
+		return fail(400, { error: 'La persona todavía no eligió equipo.' });
+	const [cambio] = await db
 			.update(voluntarios)
 			.set({
 				estado, notas, actualizado: new Date().toISOString(),
 				...(estado === 'baja' ? { sesionHash: null, sesionHasta: null } : {})
 			})
-			.where(eq(voluntarios.id, id)),
-		evento(db, locals, {
+			.where(and(eq(voluntarios.id, id), eq(voluntarios.categoria, actual.categoria),
+				eq(voluntarios.zonaK, actual.zonaK), eq(voluntarios.estado, actual.estado),
+				actual.grupoId ? eq(voluntarios.grupoId, actual.grupoId) : isNull(voluntarios.grupoId)))
+			.returning({ id: voluntarios.id });
+	if (!cambio) return fail(409, { error: 'La inscripción cambió. Actualizá la lista.' });
+	await evento(db, locals, {
 			objeto: 'voluntario',
 			registroId: id,
 			accion: 'voluntario.actualizar',
-			datos: { estadoAnterior: actual.estado, estadoNuevo: estado }
-		})
-	]);
+			datos: { grupoId: actual.grupoId, estadoAnterior: actual.estado, estadoNuevo: estado }
+		});
 
 	return { accion: 'actualizar', ok: true };
 }

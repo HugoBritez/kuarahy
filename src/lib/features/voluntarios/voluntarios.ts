@@ -15,6 +15,13 @@ export const HORARIOS = ['Hoy', 'Entre semana', 'Fines de semana', 'Por turnos']
 export const DISPONIBILIDADES = [...HORARIOS, 'No disponible'] as const;
 
 export interface MiPerfil {
+	zonaK: string;
+	grupo: string | null;
+	grupoId: string | null;
+	estado: EstadoVoluntario;
+	telefono: string;
+	tieneVehiculo: boolean;
+	radioKm: number | null;
 	nombre: string;
 	zona: string;
 	categorias: string[];

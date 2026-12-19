@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { Button, Dialog, Field, Input, Textarea, toast } from '#lib/ui/index.js';
 	import { fieldClass } from '#lib/ui/utils.js';
 
@@ -41,7 +41,7 @@
 				} else if (result.type === 'success') {
 					open = false;
 					toast.success('Organización sumada. Coordinación la revisará para verificarla.');
-					await invalidateAll();
+					await refreshAll();
 				} else if (result.type === 'failure') {
 					errorForm =
 						(result.data as { error?: string } | undefined)?.error ??

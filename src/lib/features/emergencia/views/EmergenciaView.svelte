@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { Select } from '#lib/ui/index.js';
+	import { MapPin } from '@lucide/svelte';
+	import { goto } from '$app/navigation';
+	import PuntosDonacion from '../components/PuntosDonacion.svelte';
+	import { onMount, tick } from 'svelte';
 	import { crearPwa } from '#lib/shared/pwa.svelte.js';
 	import { page } from '$app/state';
 	import SelectorZona from '#lib/shared/SelectorZona.svelte';
@@ -7,10 +11,11 @@
 	import type { DatosPublicosEmergencia, LugarPublico } from '../emergencia.server';
 	import { claseChipTarea, tiempoRelativo } from '#lib/shared/coordenadas.js';
 	import { fieldClass } from '#lib/ui/utils.js';
+	import VehiculoDialog from '#lib/features/voluntarios/components/VehiculoDialog.svelte';
 	import AyudarDialog from '#lib/features/voluntarios/components/AyudarDialog.svelte';
 	import InscripcionVoluntarioDialog from '#lib/features/voluntarios/components/InscripcionVoluntarioDialog.svelte';
 	import PedidoFamiliaDialog from '#lib/features/pedidos/components/PedidoFamiliaDialog.svelte';
-	import { SlidersHorizontal, CheckCircle2, HandHeart, ListFilter, Map as MapIcon, MapPinPlus, MessageCircleHeart, Ellipsis, ChevronLeft, ChevronRight, Phone, Users, House, Building2, Lock, Info, Download, Search, X } from '@lucide/svelte';
+	import { SlidersHorizontal, CheckCircle2, HandHeart, ListFilter, PackageOpen, Map as MapIcon, MapPinPlus, MessageCircleHeart, Ellipsis, ChevronLeft, ChevronRight, Phone, Users, House, Building2, Lock, Info, Download, Search, X } from '@lucide/svelte';
 	import SituacionEmergencia from '../components/SituacionEmergencia.svelte';
 	import CargarLugarDialog from '../components/CargarLugarDialog.svelte';
 	import CargarOrgDialog from '../components/CargarOrgDialog.svelte';
@@ -28,7 +33,7 @@
 	let filtrosAbiertos = $state(false);
 	const normalizar = (valor: string) => valor.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 	async function verLista(enfocar: boolean) {
-		vista = 'lista';
+		ir('lista');
 		await tick();
 		if (enfocar) lista.scrollTop = 0;
 		if (enfocar) buscador.focus();
@@ -43,13 +48,10 @@
 	let mostrarRefugiosMapa = $state(false);
 
 	// Modales / hojas inferiores
-	let lugarDetalleId = $state<string | null>(null);
-	let modalDetalleAbierto = $state(false);
-	let modalCargarLugar = $state(false);
-	let modalCargarOrg = $state(false);
-	let modalAyuda = $state(false);
-	let modalVoluntario = $state(false);
-	let modalPedidoFamilia = $state(false);
+
+	let versionPerfil = $state(0);
+	let grupoElegido = $state<DatosPublicosEmergencia['gruposWhatsapp'][number] | null>(null);
+	let zonaVehiculo = $state('');
 	let lugarParaVoluntario = $state<LugarPublico | null>(null);
 
 	// Registro local en el dispositivo de lugares donde tocó «Voy a ir» hoy
@@ -182,13 +184,8 @@
 		filtroUbicacion = id.includes(':') ? id : '';
 	}
 
-	const lugarDetalle = $derived(
-		lugarDetalleId ? (data.lugares.find((l) => l.id === lugarDetalleId) ?? null) : null
-	);
-
 	function abrirDetalle(lugar: LugarPublico) {
-		lugarDetalleId = lugar.id;
-		modalDetalleAbierto = true;
+		abrir('detalle', lugar.id);
 	}
 
 	function limpiarFiltros() {
@@ -210,17 +207,101 @@
 		{ id: 'contactos', nombre: 'Teléfonos y cifras oficiales', icono: Phone },
 		{ id: 'creditos', nombre: 'Acerca de Kuarahy', icono: Info }
 	] as const;
-	type Vista = 'mapa' | 'lista' | 'mas' | typeof opciones[number]['id'];
-	let vista = $state<Vista>('mapa');
-	$effect(() => {
-		if (page.url.searchParams.get('vista') === 'equipos' || page.url.hash === '#sumate') vista = 'equipos';
-		else if (page.url.hash === '#mapa') vista = 'mapa';
+	type Vista = 'mapa' | 'lista' | 'donar' | 'mas' | typeof opciones[number]['id'];
+	type Hoja = 'detalle' | 'lugar' | 'organizacion' | 'ayudar' | 'vehiculo' | 'inscripcion' | 'pedido';
+	type Nivel = { vista: Vista; pasoPedido?: number; hoja?: Hoja; lugarId?: string };
+	const niveles = $derived((page.state as { navegacion?: Nivel[] }).navegacion ?? []);
+	const actual = $derived(niveles.at(-1));
+	const vista = $derived(actual?.vista ?? 'mapa');
+	const lugarDetalle = $derived(
+		actual?.lugarId ? (data.lugares.find((l) => l.id === actual?.lugarId) ?? null) : null
+	);
+
+	const anterior = $derived(niveles.filter(n => !n.hoja).at(-2)?.vista ?? 'mapa');
+	const volverTexto = $derived(anterior === 'mapa' ? 'Volver al mapa' : anterior === 'mas' ? 'Más opciones'
+		: anterior === 'lista' ? 'Volver a la lista' : anterior === 'donar' ? 'Volver a Donar'
+		: 'Volver a ' + opciones.find(o => o.id === anterior)?.nombre);
+	let ciudadDonacion = $state('');
+
+	// Una entrada por pantalla. Las hojas se cierran con Atrás sin desmontar el mapa.
+	let navegando = false;
+	async function navegar(nivel: Nivel, reemplazar = false) {
+		if (navegando) return;
+		navegando = true;
+		const ruta = reemplazar ? niveles.slice(0, -1) : niveles;
+		const estado = { ...page.state, navegacion: [...ruta, nivel] };
+		const url = new URL(page.url.href);
+		url.hash = '';
+		if (nivel.vista === 'mapa') url.searchParams.delete('vista');
+		else url.searchParams.set('vista', nivel.vista);
+		try {
+			await goto(url, { shallow: true, replace: reemplazar, state: estado });
+		} finally {
+			navegando = false;
+		}
+	}
+
+	function ir(destino: Vista) {
+		const indice = niveles.findIndex(n => !n.hoja && n.vista === destino);
+		if (destino === 'mapa') return alMapa();
+		if (indice !== -1) {
+			const pasos = niveles.length - 1 - indice;
+			if (pasos) retroceder(pasos);
+			return;
+		}
+		if (destino === 'donar') ciudadDonacion = filtroUbicacion.startsWith('zona:')
+			? filtroUbicacion.slice(5) : data.barrios.find(b => b.id === barrioSeleccionadoMapa)?.zonaK ?? '';
+		navegar({ vista: destino }, actual?.hoja === 'ayudar');
+	}
+
+	function retroceder(pasos = 1) {
+		if (navegando || !pasos) return;
+		navegando = true;
+		window.addEventListener('popstate', () => { navegando = false; }, { once: true });
+		history.go(-pasos);
+	}
+
+	function alMapa() {
+		retroceder(niveles.length);
+	}
+
+	function abrir(hoja: Hoja, lugarId?: string) {
+		if (actual?.hoja === hoja) return;
+		navegar({ vista, hoja, lugarId }, actual?.hoja === 'ayudar' || actual?.hoja === 'lugar');
+	}
+
+	function cambiarHoja(hoja: Hoja, abierta: boolean) {
+		if (abierta) return abrir(hoja);
+		// Al pasar de una hoja a otra el componente de origen también pide cerrar.
+		queueMicrotask(() => { if (actual?.hoja === hoja) retroceder(actual.pasoPedido ?? 1); });
+	}
+
+	onMount(() => {
+		if (niveles.length) return;
+		const url = new URL(page.url.href);
+		const destino = url.hash === '#sumate' ? 'equipos' : url.searchParams.get('vista');
+		if (!destino || url.hash === '#mapa') return;
+		const opcion = opciones.find(o => o.id === destino);
+		if (!opcion && destino !== 'lista' && destino !== 'donar' && destino !== 'mas') return;
+		url.searchParams.delete('vista');
+		url.hash = '';
+		void goto(url, { shallow: true, replace: true, state: page.state }).then(() => {
+			if (opcion) ir(opcion.id);
+			else if (destino === 'lista' || destino === 'donar' || destino === 'mas') ir(destino);
+		});
 	});
 
+	const regiones = [
+		{ value: 'todo', label: 'Todas las zonas' },
+		{ value: 'asuncion', label: 'Asunción' },
+		{ value: 'central', label: 'Central' }
+	];
 	const ubicacionActual = $derived(
 		barrioSeleccionadoMapa !== null ? nombreBarrio[barrioSeleccionadoMapa]
 			: filtroUbicacion.startsWith('zona:') ? nombreZona[filtroUbicacion.slice(5)] : ''
 	);
+	const etiquetaMapa = $derived(ubicacionActual || regiones.find(r => r.value === ambito)?.label || 'Todas las zonas');
+	const opcionesMapa = $derived(filtroUbicacion ? [{ value: filtroUbicacion, label: etiquetaMapa }, ...regiones] : regiones);
 </script>
 
 <section id="mapa" aria-label="Mapa y lugares donde hacen falta voluntarios">
@@ -231,23 +312,17 @@
 				<a href="tel:132" class="flex min-h-11 items-center gap-1 px-3" aria-label="132 Bomberos"><Phone class="size-4" />132</a>
 				<a href="tel:911" class="grid min-h-11 place-items-center px-3" aria-label="911 Policía">911</a>
 			</div>
-				<div class="absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-20 flex items-center rounded-full bg-surface px-1 shadow-md">
-					<select aria-label="Ámbito del mapa" class="min-h-11 max-w-[38vw] sm:max-w-48 cursor-pointer rounded-full px-2 text-sm font-semibold"
-						value={filtroUbicacion || ambito}
-						onchange={(e) => {
-							ambito = e.currentTarget.value as typeof ambito;
-							filtroUbicacion = '';
-						}}
-					>
-						{#if filtroUbicacion}<option value={filtroUbicacion} disabled>{ubicacionActual}</option>{/if}
-						<option value="todo">Todas las zonas</option>
-						<option value="asuncion">Asunción</option>
-						<option value="central">Central</option>
-					</select>
-					{#if filtroUbicacion}
-						<button type="button" class="grid size-11 cursor-pointer place-items-center" aria-label="Quitar zona seleccionada" onclick={() => (filtroUbicacion = '')}><X class="size-4" /></button>
-					{/if}
-				</div>
+			<div class="absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-20 flex max-w-[calc(100vw-155px)] items-center rounded-full bg-surface shadow-md">
+				<Select ariaLabel={'Ámbito del mapa, ' + etiquetaMapa} align="end"
+					items={opcionesMapa} value={filtroUbicacion || ambito} onValueChange={cambiarZona}
+					class="min-h-11 w-auto rounded-full bg-white text-sm font-semibold text-[#263f6b]"
+					contentClass="w-56">
+					{#snippet leading()}<MapPin class="size-[17px] shrink-0 text-[#4c6393] max-[345px]:hidden" />{/snippet}
+				</Select>
+				{#if filtroUbicacion}
+					<button type="button" class="grid size-11 shrink-0 cursor-pointer place-items-center text-[#4c6393]" aria-label="Quitar zona seleccionada" onclick={() => cambiarZona('todo')}><X class="size-4" /></button>
+				{/if}
+			</div>
 				<MapaEmergencia
 					sinConexion={pwa.sinConexion}
 					zonas={data.zonas}
@@ -272,11 +347,11 @@
 		<div bind:this={lista} id="lugares" class="panel {vista === 'lista' ? 'flex' : 'hidden'}" aria-label="Lista de lugares">
 			<div class="sticky top-0 z-10 grid gap-2 bg-surface pb-2">
 				<div class="flex items-center justify-between gap-2">
-					<button type="button" aria-label="Volver al mapa" class="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-[#4c6393]" onclick={() => (vista = 'mapa')}>
-						<ChevronLeft class="size-5" /> Mapa
+					<button type="button" aria-label={volverTexto} class="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-[#4c6393]" onclick={() => retroceder()}>
+						<ChevronLeft class="size-5" /> {anterior === 'mapa' ? 'Mapa' : 'Volver'}
 					</button>
-					<h2 class="text-base font-semibold">Dónde ayudar</h2>
-					<button class="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-[#4c6393]" onclick={() => (modalCargarLugar = true)}>
+					<h2 class="text-sm font-semibold sm:text-base">Dónde ayudar</h2>
+					<button class="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-[#4c6393]" onclick={() => abrir('lugar')}>
 						<MapPinPlus class="size-4" /> Sumar
 					</button>
 				</div>
@@ -356,13 +431,20 @@
 			</section>
 		</div>
 		{#if vista !== 'mapa' && vista !== 'lista'}
+			{#key vista}
 			<div class="panel flex" class:menu={vista === 'mas'}>
+				<div class="volver">
+					<button type="button" onclick={() => retroceder()}><ChevronLeft/>{volverTexto}</button>
+					{#if anterior !== 'mapa'}
+						<button type="button" aria-label="Volver al mapa" onclick={alMapa}><MapIcon/>Mapa</button>
+					{/if}
+				</div>
 				{#if vista === 'mas'}
 					<h2 class="text-xl font-bold">Más opciones</h2>
 					<div class="flex flex-col divide-y divide-border">
-						<button class="opcion" onclick={() => (modalCargarLugar = true)}><MapPinPlus /> Sumar un lugar <ChevronRight /></button>
+						<button class="opcion" onclick={() => abrir('lugar')}><MapPinPlus /> Sumar un lugar <ChevronRight /></button>
 						{#each opciones as opcion (opcion.id)}
-							<button class="opcion" onclick={() => (vista = opcion.id)}>
+							<button class="opcion" onclick={() => ir(opcion.id)}>
 								<opcion.icono /> {opcion.nombre} <ChevronRight />
 							</button>
 						{/each}
@@ -378,12 +460,11 @@
 							<a class="opcion" href="/panel" data-sveltekit-reload><Lock /> Coordinación <ChevronRight /></a>
 						{/if}
 					</div>
-				{:else}
-					<button type="button" class="flex min-h-11 cursor-pointer items-center gap-1 font-semibold text-[#4c6393]" onclick={() => (vista = 'mas')}>
-						<ChevronLeft class="size-5" /> Más opciones
-					</button>
 				{/if}
-				{#if vista === 'contactos'}
+				{#if vista === 'donar'}
+					<PuntosDonacion zonas={data.zonas} lugares={data.lugares.filter(l => !estaCerrado(l))}
+						bind:ciudad={ciudadDonacion} abrir={abrirDetalle} verLugares={() => ir('lista')}/>
+				{:else if vista === 'contactos'}
 					<SituacionEmergencia
 						situacionOficial={data.situacionOficial}
 						lugaresActivos={lugaresActivosTotal}
@@ -395,11 +476,15 @@
 					/>
 				{:else if vista === 'equipos'}
 					<SeccionSumate
+						{versionPerfil}
 						grupos={data.gruposWhatsapp}
+						zonas={data.zonas}
+						zonaInicial={filtroUbicacion.startsWith('zona:') ? filtroUbicacion.slice(5) : ''}
 						formularios={data.formularios}
-						onAbrirInscripcion={() => {
+						onAbrirInscripcion={(grupo) => {
+							grupoElegido = grupo ?? null;
 							lugarParaVoluntario = null;
-							modalVoluntario = true;
+							abrir('inscripcion');
 						}}
 					/>
 				{:else if vista === 'organizaciones'}
@@ -408,7 +493,7 @@
 						tiposOrganizacion={data.tiposOrganizacion}
 						{nombreZona}
 						{nombreBarrio}
-						onSumarOrg={() => (modalCargarOrg = true)}
+						onSumarOrg={() => abrir('organizacion')}
 					/>
 				{:else if vista === 'refugios'}
 					<SeccionRefugios refugios={data.refugios} />
@@ -416,6 +501,7 @@
 					<Creditos />
 				{/if}
 			</div>
+			{/key}
 		{/if}
 		{#if pwa.sinConexion}
 			<div role="status" class="aviso" class:enMapa={vista === 'mapa'}>
@@ -435,12 +521,10 @@
 				</div>
 			{/if}
 			<nav aria-label="Navegación principal" class="barra">
-				<div class="pestanas">
-					<button aria-pressed={vista === 'mapa' || vista === 'lista'} onclick={() => (vista = 'mapa')}><MapIcon />Mapa</button>
-					<button class="text-[#4c6393]" onclick={() => (modalAyuda = true)}><HandHeart />Ayudar</button>
-					<button aria-pressed={vista !== 'mapa' && vista !== 'lista'} onclick={() => (vista = 'mas')}><Ellipsis />Más</button>
-				</div>
-				<button class="pedir" onclick={() => (modalPedidoFamilia = true)}><MessageCircleHeart />Pedir ayuda</button>
+				<button aria-pressed={vista === 'equipos' || vista === 'lista' || actual?.hoja === 'ayudar'} onclick={() => abrir('ayudar')}><HandHeart />Ayudar</button>
+				<button aria-pressed={vista === 'donar'} onclick={() => vista === 'donar' ? retroceder() : ir('donar')}><PackageOpen />Donar</button>
+				<button class="pedir" onclick={() => abrir('pedido')}><MessageCircleHeart />Pedir ayuda</button>
+				<button aria-pressed={vista === 'mas' || opciones.some(o => o.id === vista && vista !== 'equipos')} onclick={() => vista === 'mas' ? retroceder() : ir('mas')}><Ellipsis />Más</button>
 			</nav>
 		</div>
 	</div>
@@ -448,7 +532,8 @@
 
 <!-- Diálogos y hojas inferiores (mobile-first) -->
 <DetalleLugarDialog
-	bind:open={modalDetalleAbierto}
+	regreso={vista === 'lista' ? 'Volver a la lista' : vista === 'donar' ? 'Volver a Donar' : vista === 'mapa' ? 'Volver al mapa' : 'Volver'}
+	bind:open={() => actual?.hoja === 'detalle', valor => cambiarHoja('detalle', valor)}
 	lugar={lugarDetalle}
 	{nombreTipoTarea}
 	{nombreZona}
@@ -457,56 +542,69 @@
 	yaMarcoVoy={lugarDetalle ? Boolean(marcadosVoy[lugarDetalle.id]) : false}
 	onMarcarVoyLocal={recordarVoyLocal}
 	onInscribirVoluntarioAqui={(l) => {
+		grupoElegido = null;
 		lugarParaVoluntario = l;
-		modalVoluntario = true;
+		abrir('inscripcion');
 	}}
 	onSelectBarrio={(bid) => {
 		ambito = 'todo';
 		filtroUbicacion = `barrio:${bid}`;
+		alMapa();
 	}}
 />
 
 <CargarLugarDialog
-	bind:open={modalCargarLugar}
+	bind:open={() => actual?.hoja === 'lugar', valor => cambiarHoja('lugar', valor)}
 	zonas={data.zonas}
 	barrios={data.barrios}
 	tiposTarea={data.tiposTarea}
 	onLugarCreado={(id) => {
-		lugarDetalleId = id;
-		modalDetalleAbierto = true;
+		abrir('detalle', id);
 	}}
 />
 
 <CargarOrgDialog
-	bind:open={modalCargarOrg}
+	bind:open={() => actual?.hoja === 'organizacion', valor => cambiarHoja('organizacion', valor)}
 	zonas={data.zonas}
 	tiposOrganizacion={data.tiposOrganizacion}
 />
 
 <AyudarDialog
-	bind:open={modalAyuda}
+	equipos={() => ir('equipos')}
+	bind:open={() => actual?.hoja === 'ayudar', valor => cambiarHoja('ayudar', valor)}
 	ahora={() => {
-		mostrarCerrados = false;
 		filtrosAbiertos = false;
-		busqueda = filtroTarea = '';
-		lista.scrollTop = 0;
-		vista = 'lista';
+		ir('lista');
+	}}
+	vehiculo={(zonaK) => {
+		zonaVehiculo = zonaK;
+		abrir('vehiculo');
 	}}
 	inscribir={() => {
+		grupoElegido = null;
 		lugarParaVoluntario = null;
-		modalVoluntario = true;
+		abrir('inscripcion');
 	}}
 />
 
 <InscripcionVoluntarioDialog
-	bind:open={modalVoluntario}
-	barrios={data.barrios}
+	bind:open={() => actual?.hoja === 'inscripcion', valor => cambiarHoja('inscripcion', valor)}
+	alInscribir={() => versionPerfil++}
+	grupo={grupoElegido}
+	zonaInicial={filtroUbicacion.startsWith('zona:') ? filtroUbicacion.slice(5) : data.barrios.find(b => b.id === barrioSeleccionadoMapa)?.zonaK ?? ''}
 	zonas={data.zonas}
 	lugarPreseleccionado={lugarParaVoluntario}
 />
 
+<VehiculoDialog bind:open={() => actual?.hoja === 'vehiculo', valor => cambiarHoja('vehiculo', valor)} zonas={data.zonas} barrios={data.barrios} zonaK={zonaVehiculo}/>
+
 <PedidoFamiliaDialog
-	bind:open={modalPedidoFamilia}
+	paso={actual?.pasoPedido ?? 1}
+	siguiente={() => navegar({ vista, hoja: 'pedido', pasoPedido: (actual?.pasoPedido ?? 1) + 1 })}
+	atras={() => retroceder()}
+	zonaInicial={filtroUbicacion.startsWith('zona:') ? filtroUbicacion.slice(5) : ''}
+	barrioInicial={barrioSeleccionadoMapa}
+	bind:open={() => actual?.hoja === 'pedido', valor => cambiarHoja('pedido', valor)}
 	zonas={data.zonas}
 	barrios={data.barrios}
 />
@@ -541,17 +639,34 @@
 	}
 	.aviso.enMapa { top: calc(64px + env(safe-area-inset-top)); }
 	.panel:has(~ .aviso) { padding-top: calc(58px + env(safe-area-inset-top)); }
-	.buscar, .pestanas, .barra .pedir {
+	.buscar, .barra {
 		background: var(--surface);
 		border-radius: 999px;
 		box-shadow: 0 3px 18px #18181b21, 0 1px 3px #18181b12;
 	}
-	.buscar, .buscar button, .barra { display: flex; align-items: center; }
+	.buscar, .buscar button { display: flex; align-items: center; }
 	.buscar button { gap: 8px; min-height: 50px; font-size: 14px; cursor: pointer; }
 	.buscar button + button { font-size: 12px; }
 	.buscar :global(svg) { width: 18px; height: 18px; flex-shrink: 0; }
-	.barra { gap: 12px; }
-	.pestanas { display: grid; grid-template-columns: repeat(3, 1fr); flex: 1; padding: 5px; }
+	.volver {
+		display: flex;
+		justify-content: space-between;
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		background: var(--surface);
+		color: #4c6393;
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.volver button { display: flex; align-items: center; gap: 4px; min-height: 44px; cursor: pointer; }
+	.volver :global(svg) { width: 20px; height: 20px; flex-shrink: 0; }
+	.barra {
+		display: grid;
+		grid-template-columns: 1fr 1fr minmax(92px, 1.25fr) .85fr;
+		gap: 2px;
+		padding: 5px;
+	}
 	.barra button {
 		display: flex;
 		flex-direction: column;
@@ -564,10 +679,10 @@
 		font-weight: 600;
 		border-radius: 999px;
 	}
-	.barra .pedir { width: 70px; height: 70px; background: #4c6393; color: white; font-size: 10px; }
+	.barra .pedir { background: #4c6393; color: white; }
 	.barra .pedir:hover { background: #3f5582; }
 	.barra :global(svg), .opcion :global(svg) { width: 22px; height: 22px; }
-	.pestanas button:hover, .opcion:hover { background: var(--surface-secondary); }
+	.barra button:not(.pedir):hover, .opcion:hover { background: var(--surface-secondary); }
 	.barra button[aria-pressed='true'] { background: #e7edf8; color: #263f6b; }
 	.panel {
 		position: absolute;

@@ -6,6 +6,8 @@ completo a la página anterior de `accioncatolicapy.com/emergencia`.
 
 > **Estado:** v1 en marcha — mapa público con caché en el borde, carga comunitaria de lugares y novedades, inscripción de voluntarios en 12 categorías, pedidos privados de familias y panel interno por rol, zona y categoría.
 
+[Hoja de ruta para las próximas sesiones](docs/hoja-de-ruta.md)
+
 ## Origen
 
 Kuarahy nació como iniciativa de la Acción Católica del Paraguay, a partir de
@@ -104,12 +106,25 @@ bun run db:cargar -- <carpeta> [--remote]   # carga datos iniciales
 - Los campos de contacto (teléfonos, links de grupos) están marcados como
   sensibles en el esquema y no se exponen en lecturas públicas.
 
-## Acceso del equipo coordinador
+## Archivos del perfil
 
-Los voluntarios no necesitan cuenta. El equipo coordinador entra con Google
-(con [Better Auth](https://www.better-auth.com), sesiones guardadas en D1) y
-solo con invitación: sin una invitación pendiente para su email, no se crea la
-cuenta.
+Desde Ayudar → Mi perfil → Mis archivos, cada persona con sesión de Google
+puede subir, descargar o eliminar hasta cinco PDF, JPG, PNG o WebP de 5 MB
+cada uno. Los archivos pertenecen a la cuenta, incluso antes de inscribirse.
+Coordinación no tiene acceso desde el panel.
+
+El Worker usa el binding `ARCHIVOS` del bucket privado de Cloudflare R2
+`kuarahy-archivos-privados`. El servidor determina la carpeta según la sesión.
+En desarrollo, Wrangler usa almacenamiento local. No se necesitan claves S3.
+
+## Acceso de voluntarios y del equipo coordinador
+
+En Ayudar se puede continuar sin cuenta o entrar con Google. La inscripción sin
+cuenta se gestiona por 30 días desde el mismo navegador. Para usarla en otro
+dispositivo, entrá en Mi perfil desde el original, iniciá sesión con Google
+y confirmá la vinculación. Al inscribirte con sesión iniciada se vincula directamente.
+El panel requiere un rol de coordinación asignado. La cuenta de Google por sí
+sola no otorga permisos. Ambos flujos usan [Better Auth](https://www.better-auth.com) y el mismo callback.
 
 - **Roles y permisos** viven en código, en `src/lib/features/permisos/permisos.ts`. Cada persona
   tiene una o más asignaciones (rol + zona + categoría; vacío = todas). Para
@@ -147,6 +162,24 @@ KUARAHY_ADMIN_EMAIL=persona@gmail.com bun run admin:crear -- --remote
 `main` está protegido y es la rama de deploy: todo entra por pull request. Las
 reglas completas (privacidad, flujo, base de datos, deploy, seguridad) están en
 [CONTRIBUTING.md](CONTRIBUTING.md). Léelas antes de tu primer PR.
+
+## Donaciones e inventario
+
+Desde **Donar** se puede ofrecer un producto en un punto activo sin crear una cuenta.
+El código identifica la oferta al llegar. La persona puede cambiar la cantidad pendiente o cancelarla
+en ese navegador mientras conserve la cookie de aportes, que dura 90 días desde la última consulta.
+
+En **Coordinación → Donaciones** se confirma cuánto llegó, incluso si la entrega fue parcial.
+**Entrada** permite registrar lo que llega sin una oferta previa. El inventario distingue punto,
+producto, unidad y lote. Las cantidades son enteras y los vencimientos se interpretan en hora de Paraguay.
+Cada reserva y entrega requiere un pedido de la misma zona. El código del pedido figura en su detalle.
+Para distribuir varios lotes se registra una operación por lote. Los lotes vencidos quedan fuera del disponible.
+El historial muestra los 100 movimientos más recientes del alcance permitido. Cada traslado se registra
+en ambos puntos en una sola transacción. Las necesidades de cada lugar provienen de su ficha pública.
+
+Antes de desplegar, aplicar las migraciones D1 pendientes con Wrangler. Las migraciones 0006 a 0009
+agregan columnas y se aplican una sola vez mediante el registro de migraciones. Configurar los valores
+de Google como secretos de Workers para conservarlos en los despliegues.
 
 ## Producción
 

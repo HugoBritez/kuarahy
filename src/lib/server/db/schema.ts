@@ -184,6 +184,9 @@ export const refugios = sqliteTable('refugios', {
 });
 
 export const gruposWhatsapp = sqliteTable('grupos_whatsapp', {
+	responsableId: text('responsable_id').references(() => usuarios.id),
+	zonaK: text('zona_k').references(() => zonas.k),
+	categoria: text('categoria'),
 	id: text('id').primaryKey(),
 	nombre: text('nombre').notNull(),
 	descripcion: text('descripcion'),
@@ -411,6 +414,8 @@ export const voluntarios = sqliteTable(
 		radioLng: real('radio_lng'),
 		lugarId: text('lugar_id').references(() => lugares.id, { onDelete: 'set null' }),
 		consentimiento: integer('consentimiento', { mode: 'boolean' }).notNull(),
+		usuarioId: text('usuario_id').references(() => usuarios.id).unique(),
+		grupoId: text('grupo_id').references(() => gruposWhatsapp.id, { onDelete: 'set null' }),
 		sesionHash: text('sesion_hash').unique(),
 		sesionHasta: text('sesion_hasta'),
 		estado: text('estado', { enum: ['pendiente', 'contactado', 'activo', 'baja'] })
@@ -422,6 +427,7 @@ export const voluntarios = sqliteTable(
 	},
 	(t) => [
 		index('voluntarios_alcance_idx').on(t.zonaK, t.categoria, t.estado),
+		index('voluntarios_grupo_idx').on(t.grupoId, t.estado),
 		index('voluntarios_creado_idx').on(t.creado)
 	]
 );
@@ -469,3 +475,122 @@ export const pedidosFamilia = sqliteTable(
 		index('pedidos_estado_idx').on(t.estado, t.urgente, t.creado)
 	]
 );
+
+/* ---------- Tareas operativas ---------- */
+
+/**
+ * Tareas que coordinación reparte entre voluntarios. Hoy nacen de un pedido
+ * de familia; `pedidoId` queda vacío para reutilizar el modelo con
+ * actividades (ver docs/hoja-de-ruta.md). Zona y categoría se copian del
+ * origen para filtrar por alcance sin unir tablas.
+ *
+ * Estados: abierta -> cerrada | cancelada (y se puede reabrir con motivo).
+ * El avance (pendiente, en curso, para verificar) sale de las participaciones.
+ * `version` sube en cada edición para detectar cambios simultáneos.
+ */
+export const tareas = sqliteTable(
+	'tareas',
+	{
+		id: text('id').primaryKey(),
+		pedidoId: text('pedido_id').references(() => pedidosFamilia.id, { onDelete: 'cascade' }),
+		zonaK: text('zona_k')
+			.notNull()
+			.references(() => zonas.k),
+		categoria: text('categoria').notNull(),
+		titulo: text('titulo').notNull(),
+		instrucciones: text('instrucciones'),
+		prioridad: text('prioridad', { enum: ['normal', 'alta', 'urgente'] })
+			.notNull()
+			.default('normal'),
+		/** Fecha y hora límite en UTC (se carga y muestra en hora de Paraguay). */
+		limite: text('limite'),
+		responsableId: text('responsable_id').references(() => usuarios.id),
+		grupoId: text('grupo_id').references(() => gruposWhatsapp.id, { onDelete: 'set null' }),
+		estado: text('estado', { enum: ['abierta', 'cerrada', 'cancelada'] })
+			.notNull()
+			.default('abierta'),
+		version: integer('version').notNull().default(1),
+		creadoPor: text('creado_por').references(() => usuarios.id),
+		creado: text('creado').notNull().default(ahora),
+		actualizado: text('actualizado').notNull().default(ahora)
+	},
+	(t) => [
+		index('tareas_pedido_idx').on(t.pedidoId, t.estado),
+		index('tareas_alcance_idx').on(t.zonaK, t.categoria, t.estado),
+		index('tareas_limite_idx').on(t.estado, t.limite)
+	]
+);
+
+/**
+ * Participación de una persona voluntaria en una tarea. Nunca se borra: un
+ * rechazo o un retiro queda como historial y la persona se puede volver a
+ * asignar con una fila nueva. Solo puede haber una participación vigente por
+ * persona y tarea.
+ */
+export const tareaAsignaciones = sqliteTable(
+	'tarea_asignaciones',
+	{
+		id: text('id').primaryKey(),
+		tareaId: text('tarea_id')
+			.notNull()
+			.references(() => tareas.id, { onDelete: 'cascade' }),
+		voluntarioId: text('voluntario_id')
+			.notNull()
+			.references(() => voluntarios.id, { onDelete: 'cascade' }),
+		estado: text('estado', {
+			enum: ['asignada', 'aceptada', 'en_curso', 'terminada', 'rechazada', 'retirada']
+		})
+			.notNull()
+			.default('asignada'),
+		/** Lo que la persona cuenta al terminar. Sin datos de la familia. */
+		resultado: text('resultado'),
+		/** Último motivo: rechazo, retiro o devolución para corregir. */
+		motivo: text('motivo'),
+		asignadoPor: text('asignado_por').references(() => usuarios.id),
+		creado: text('creado').notNull().default(ahora),
+		respondido: text('respondido'),
+		actualizado: text('actualizado').notNull().default(ahora)
+	},
+	(t) => [
+		index('tarea_asignaciones_tarea_idx').on(t.tareaId, t.estado),
+		index('tarea_asignaciones_voluntario_idx').on(t.voluntarioId, t.estado),
+		uniqueIndex('tarea_asignaciones_vigente_idx')
+			.on(t.tareaId, t.voluntarioId)
+			.where(sql`${t.estado} not in ('rechazada', 'retirada')`)
+	]
+);
+
+/** Promesas anónimas. Solo lo recibido pasa al inventario. */
+export const aportes = sqliteTable('aportes', {
+	id: text('id').primaryKey(),
+	propietario: text('propietario').notNull(),
+	punto: text('punto').notNull().references(() => lugares.id),
+	producto: text('producto').notNull(),
+	categoria: text('categoria').notNull(),
+	unidad: text('unidad').notNull(),
+	cantidad: integer('cantidad').notNull(),
+	recibido: integer('recibido').notNull().default(0),
+	cancelado: integer('cancelado',{mode:'boolean'}).notNull().default(false),
+	version: integer('version').notNull().default(0),
+	creado: text('creado').notNull().default(ahora)
+}, t => [index('aportes_dueno').on(t.propietario),index('aportes_punto').on(t.punto,t.cancelado)]);
+
+/** Libro inmutable. Cada recepción inicia un lote. Un traslado produce dos asientos. */
+export const movimientos = sqliteTable('movimientos', {
+	id: text('id').primaryKey(),
+	lote: text('lote').notNull(),
+	punto: text('punto').notNull().references(() => lugares.id),
+	producto: text('producto').notNull(),
+	categoria: text('categoria').notNull(),
+	unidad: text('unidad').notNull(),
+	vence: text('vence'),
+	tipo: text('tipo').notNull(),
+	cantidad: integer('cantidad').notNull(),
+	fisico: integer('fisico').notNull(),
+	reservado: integer('reservado').notNull(),
+	pedido: text('pedido').references(() => pedidosFamilia.id),
+	aporte: text('aporte').references(() => aportes.id),
+	motivo: text('motivo').notNull(),
+	actor: text('actor').notNull().references(() => usuarios.id),
+	creado: text('creado').notNull().default(ahora)
+}, t => [index('movimientos_lote').on(t.lote,t.punto),index('movimientos_punto').on(t.punto,t.categoria)]);

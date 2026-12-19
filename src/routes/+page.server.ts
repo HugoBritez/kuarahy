@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit';
 import { version } from '$app/env';
 import {
 	cargarEmergenciaPublica,
@@ -23,6 +24,14 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 };
 
 export const actions: Actions = {
+	googleVoluntario: async ({ locals, request }) => {
+		const { url } = await locals.auth.api.signInSocial({
+			body: { provider: 'google', callbackURL: '/?ayudar=google', errorCallbackURL: '/?ayudar=error' },
+			headers: request.headers
+		});
+		if (!url) redirect(303, '/?ayudar=error');
+		redirect(303, url, { external: ['https://accounts.google.com'] });
+	},
 	voyAIr: async ({ locals, request, cookies, url }) => {
 		let huella = cookies.get('kuarahy_huella');
 		if (!huella) {
