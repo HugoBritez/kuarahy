@@ -4,7 +4,7 @@ Plataforma para coordinar la ayuda durante la emergencia por el temporal y la
 crecida del río en Asunción y Central (Paraguay, diciembre 2026). Reemplaza por
 completo a la página anterior de `accioncatolicapy.com/emergencia`.
 
-> **Estado:** recién arrancando. Hoy solo hay una pantalla de placeholder.
+> **Estado:** v1 en marcha — mapa público con caché en el borde, carga comunitaria de lugares y novedades, inscripción de voluntarios en 12 categorías, pedidos privados de familias y panel interno por rol, zona y categoría.
 
 ## Origen
 
@@ -60,8 +60,7 @@ src/lib/ui/        librería de componentes
 src/routes/        rutas finas: llaman a la feature y renderizan su vista
 ```
 
-Hoy hay cuatro features: `acceso` (entrar y salir), `permisos` (roles y
-controles), `equipo` (invitaciones y asignaciones) y `panel`.
+Features principales: `emergencia` (mapa público, detalle e historial de lugares, alta con pin/GPS/Maps y moderación), `voluntarios` (inscripción sin cuenta en 12 áreas y gestión interna), `pedidos` (pedidos privados de familias y hoja de ruta), `acceso` (entrar y salir), `permisos` (roles y controles), `equipo` (invitaciones y asignaciones) y `panel`.
 
 ## Desarrollo
 
@@ -71,6 +70,18 @@ bun run dev        # servidor local
 bun run check      # tipos y svelte-check
 bun run build      # build de producción
 ```
+
+### Probar la PWA en local
+
+Ejecutá `bun run build` y después `bunx wrangler dev --local --ip 127.0.0.1 --port 4197 --infer-origin-from-routes=false`.
+Abrí http://127.0.0.1:4197/ con conexión y esperá a que el navegador active el service worker.
+La instalación está en **Más → Instalar Kuarahy**. El servidor de desarrollo de Vite no guarda recursos para uso sin conexión.
+
+Para probar, desactivá la red y recargá la portada. Comprobá que aparezca la fecha de la copia,
+que puedas buscar lugares y que al recuperar la conexión desaparezca el aviso.
+La copia contiene la portada pública y los recursos de la compilación. Los barrios y puntos
+siguen visibles sin los mosaicos externos. El panel requiere conexión. Los formularios
+no se guardan ni se reenvían automáticamente.
 
 ## Base de datos
 
@@ -146,10 +157,6 @@ https://kuarahy.sauxstudio.com, en Cloudflare Workers.
 Los créditos son parte del proyecto y se mantienen siempre: visibles en el pie
 de la página y en este README.
 
-- **Acción Católica del Paraguay**: Kuarahy nació como iniciativa suya, a partir
-  de la página Emergencia nacional.
-- **OpenStreetMap**: los límites de barrios de Asunción de la versión anterior
-  son © colaboradores de OpenStreetMap, licencia ODbL. Si se reutilizan, hay
-  que mantener esta atribución.
-- **Municipalidad de Asunción**: los refugios oficiales de la versión anterior
-  salen de su matriz de refugios (emergencia.asuncion.gov.py).
+- **Acción Católica del Paraguay** y **Levantamos Paraguay S.O.S.**: Kuarahy nació como iniciativa de la Acción Católica a partir de la página Emergencia nacional y continúa junto a Levantamos Paraguay.
+- **OpenStreetMap y CARTO**: los límites de barrios de Asunción y la cartografía base son © colaboradores de OpenStreetMap (licencia ODbL), con mosaicos claros © CARTO.
+- **Municipalidad de Asunción**: los refugios oficiales salen de su matriz de refugios (emergencia.asuncion.gov.py).

@@ -5,6 +5,6 @@
 	let { data, children }: LayoutProps = $props();
 </script>
 
-<PanelShell nombre={data.usuario.nombre}>
+<PanelShell nombre={data.usuario.nombre} accesos={data.accesos}>
 	{@render children()}
 </PanelShell>

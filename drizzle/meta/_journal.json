@@ -15,6 +15,34 @@
       "when": 1797618411801,
       "tag": "0001_auth_y_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797638639053,
+      "tag": "0002_v1_emergencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797642890958,
+      "tag": "0003_cobertura_voluntarios",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797643756963,
+      "tag": "0004_acceso_voluntarios",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797644057591,
+      "tag": "0005_simplificar_acceso",
+      "breakpoints": true
     }
   ]
 }

@@ -123,6 +123,26 @@ export const novedades = sqliteTable(
 	(t) => [index('novedades_lugar_idx').on(t.lugarId, t.creado)]
 );
 
+/**
+ * Contador anónimo de «Voy a ir» por lugar. `clave` es un hash sin datos
+ * personales para evitar toques duplicados seguidos desde el mismo navegador.
+ */
+export const lugarCompromisos = sqliteTable(
+	'lugar_compromisos',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		lugarId: text('lugar_id')
+			.notNull()
+			.references(() => lugares.id, { onDelete: 'cascade' }),
+		clave: text('clave').notNull(),
+		creado: text('creado').notNull().default(ahora)
+	},
+	(t) => [
+		index('compromisos_lugar_idx').on(t.lugarId),
+		uniqueIndex('compromisos_unico_idx').on(t.lugarId, t.clave)
+	]
+);
+
 /* ---------- Organizaciones, refugios, grupos y formularios ---------- */
 
 export const organizaciones = sqliteTable(
@@ -352,5 +372,100 @@ export const auditoria = sqliteTable(
 		index('auditoria_registro_idx').on(t.objeto, t.registroId),
 		index('auditoria_creado_idx').on(t.creado),
 		index('auditoria_usuario_idx').on(t.usuarioId)
+	]
+);
+
+/* ---------- Voluntarios y pedidos privados de familias ---------- */
+
+/**
+ * Inscripción pública de voluntarios sin cuenta. Nunca se expone en lecturas
+ * públicas; el teléfono solo se lee con `voluntarios.ver_contactos` y queda
+ * registrado en `auditoria`.
+ */
+export const voluntarios = sqliteTable(
+	'voluntarios',
+	{
+		id: text('id').primaryKey(),
+		/** SENSIBLE: nombre de la persona voluntaria. */
+		nombre: text('nombre').notNull(),
+		/** SENSIBLE: teléfono / WhatsApp, protegido por voluntarios.ver_contactos. */
+		telefono: text('telefono').notNull(),
+		zonaK: text('zona_k')
+			.notNull()
+			.references(() => zonas.k),
+		/** Categoría principal (una de las 12 de CATEGORIAS) para filtrar por alcance. */
+		categoria: text('categoria').notNull(),
+		/** Todas las categorías elegidas de las 12 disponibles. */
+		categorias: text('categorias', { mode: 'json' }).$type<string[]>().notNull(),
+		disponibilidad: text('disponibilidad'),
+		tieneVehiculo: integer('tiene_vehiculo', { mode: 'boolean' }).notNull().default(false),
+		/** Datos privados de transporte, visibles solo con voluntarios.ver_contactos. */
+		conductor: text('conductor'),
+		licencia: text('licencia'),
+		vencimientoLicencia: text('vencimiento_licencia'),
+		licenciaDeclarada: integer('licencia_declarada', { mode: 'boolean' }),
+		chapa: text('chapa'),
+		radioKm: real('radio_km'),
+		origenRadio: text('origen_radio', { enum: ['zona', 'punto'] }),
+		radioLat: real('radio_lat'),
+		radioLng: real('radio_lng'),
+		lugarId: text('lugar_id').references(() => lugares.id, { onDelete: 'set null' }),
+		consentimiento: integer('consentimiento', { mode: 'boolean' }).notNull(),
+		sesionHash: text('sesion_hash').unique(),
+		sesionHasta: text('sesion_hasta'),
+		estado: text('estado', { enum: ['pendiente', 'contactado', 'activo', 'baja'] })
+			.notNull()
+			.default('pendiente'),
+		notas: text('notas'),
+		creado: text('creado').notNull().default(ahora),
+		actualizado: text('actualizado').notNull().default(ahora)
+	},
+	(t) => [
+		index('voluntarios_alcance_idx').on(t.zonaK, t.categoria, t.estado),
+		index('voluntarios_creado_idx').on(t.creado)
+	]
+);
+
+/**
+ * Pedidos privados de ayuda de familias. Nunca van a la parte pública.
+ * Estados: nuevo -> alguien_va -> resuelto | descartado.
+ * Los datos personales de la familia requieren `familias.ver` y se auditan.
+ */
+export const pedidosFamilia = sqliteTable(
+	'pedidos_familia',
+	{
+		id: text('id').primaryKey(),
+		zonaK: text('zona_k')
+			.notNull()
+			.references(() => zonas.k),
+		barrioId: integer('barrio_id').references(() => barrios.id),
+		barrioOtro: text('barrio_otro'),
+		categoria: text('categoria').notNull(),
+		urgente: integer('urgente', { mode: 'boolean' }).notNull().default(false),
+		/** SENSIBLE: nombre de contacto de la familia. */
+		nombreContacto: text('nombre_contacto').notNull(),
+		/** SENSIBLE: teléfono de contacto de la familia. */
+		telefonoContacto: text('telefono_contacto').notNull(),
+		cantidadPersonas: integer('cantidad_personas'),
+		/** SENSIBLE: dirección o referencia exacta del domicilio. */
+		direccion: text('direccion'),
+		mapaUrl: text('mapa_url'),
+		lat: real('lat'),
+		lng: real('lng'),
+		descripcion: text('descripcion').notNull(),
+		fuente: text('fuente'),
+		consentimiento: integer('consentimiento', { mode: 'boolean' }).notNull(),
+		estado: text('estado', { enum: ['nuevo', 'alguien_va', 'resuelto', 'descartado'] })
+			.notNull()
+			.default('nuevo'),
+		responsable: text('responsable'),
+		asignadoPor: text('asignado_por').references(() => usuarios.id),
+		notasCoordinacion: text('notas_coordinacion'),
+		creado: text('creado').notNull().default(ahora),
+		actualizado: text('actualizado').notNull().default(ahora)
+	},
+	(t) => [
+		index('pedidos_alcance_idx').on(t.zonaK, t.categoria, t.estado),
+		index('pedidos_estado_idx').on(t.estado, t.urgente, t.creado)
 	]
 );
