@@ -43,7 +43,7 @@ export const PERMISO_INFO: Record<Permiso, { etiqueta: string; sensible?: true }
 	'grupos.editar': { etiqueta: 'Ver y editar grupos de WhatsApp', sensible: true },
 	'situacion.editar': { etiqueta: 'Actualizar las cifras oficiales' },
 	'voluntarios.ver': { etiqueta: 'Ver voluntarios' },
-	'voluntarios.ver_contactos': { etiqueta: 'Ver teléfonos de voluntarios', sensible: true },
+	'voluntarios.ver_contactos': { etiqueta: 'Ver teléfonos y datos de transporte de voluntarios', sensible: true },
 	'voluntarios.editar': { etiqueta: 'Editar voluntarios' },
 	'familias.ver': { etiqueta: 'Ver familias', sensible: true },
 	'familias.editar': { etiqueta: 'Registrar y editar familias', sensible: true },

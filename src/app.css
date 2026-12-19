@@ -1,2 +1,59 @@
 @import 'tailwindcss';
 @import './lib/ui/theme.css';
+
+/*
+ * Kuarahy — Minimalismo utilitario de alta legibilidad.
+ *
+ * Jerarquía cromática estricta:
+ * 1. Base monocroma limpia (#fafafa / #f3f3f1 / #ffffff) con arquitectura
+ *    Double-Bezel (Card variant="panel" -> Inset blanco).
+ * 2. Un único color de acción primaria: tinta grafito (#18181b).
+ * 3. Color semántico reservado exclusivamente a señales reales:
+ *    - Rojo (--danger): solo riesgo de vida (132 / 911) y pedidos urgentes.
+ *    - Esmeralda (--success): solo sello «Verificado» y estado «Resuelto».
+ */
+:root,
+[data-theme='light'] {
+	--brand: #18181b;
+	--brand-foreground: #ffffff;
+	--roundness: 1;
+
+	--background: #fafafa;
+	--foreground: #141413;
+
+	--surface: #ffffff;
+	--surface-secondary: #f2f2ef;
+	--surface-tertiary: #e9e9e5;
+	--surface-inner: #ffffff;
+	--overlay: #ffffff;
+
+	--muted: #6b6b66;
+	--default: #ecece8;
+	--default-foreground: #18181b;
+
+	--field-background: #f2f2ef;
+	--field-hover: #eaeae6;
+	--field-focus: #ffffff;
+	--field-disabled: #f6f6f4;
+	--field-foreground: #141413;
+	--field-placeholder: #787872;
+	--field-border: #e3e3de;
+
+	--border: #e7e7e2;
+	--separator: #ededeb;
+
+	--success: #15803d;
+	--success-foreground: #ffffff;
+	--success-soft: #eef8f1;
+	--success-soft-foreground: #166534;
+
+	--warning: #b45309;
+	--warning-foreground: #ffffff;
+	--warning-soft: #fef6e7;
+	--warning-soft-foreground: #92400e;
+
+	--danger: #dc2626;
+	--danger-foreground: #ffffff;
+	--danger-soft: #fef2f2;
+	--danger-soft-foreground: #991b1b;
+}
